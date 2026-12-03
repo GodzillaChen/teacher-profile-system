@@ -1,0 +1,119 @@
+# ============================================================
+# 青年教师数字画像评价系统 - 后端配置
+# @author skye17
+# 重点：面向 1000 人并发的两层线程/连接池调优（各参数含义见注释）
+# ============================================================
+server:
+  port: 8080
+  tomcat:
+    threads:
+      max: 200        # 工作线程上限：Tomcat 默认就是 200。1000 人"在线"不等于 1000 个请求同时在算，
+      min-spare: 20   # 大部分请求毫秒级完成，200 线程轮转足以支撑 1000 并发用户
+    accept-count: 100 # 线程全忙时，新请求在操作系统队列里排队的最大数量（超出才拒绝）
+
+spring:
+  # 文件上传：成果 PDF 资料允许单个最大 20MB、单次请求最多 100MB（可多份一起传）
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 100MB
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 数据库地址：本机 3306，库名 teacher_photo（建库脚本见 sql/schema.sql）
+    url: jdbc:mysql://localhost:3306/teacher_photo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: root          # TODO: 改成你自己的 MySQL 密码
+    # HikariCP 连接池（Spring Boot 默认集成，性能最好的 JDBC 连接池）
+    # 关键认知：连接池大小不是越大越好——MySQL 单实例能高效利用的连接数约等于 CPU 核数*2，
+    # 池子开 1000 个连接反而让数据库在"线程调度"上空转。20 个连接 + 请求快速完成才是正解
+    hikari:
+      maximum-pool-size: 20   # 连接池上限：覆盖 Tomcat 200 线程绰绰有余（查询毫秒级，连接快速归还）
+      minimum-idle: 5         # 空闲时保底连接数，避免突发流量时临时建连的开销
+      connection-timeout: 3000 # 3 秒拿不到连接就快速失败，而不是让请求线程无限等待堆积
+
+  # Redis 缓存（本机默认 6379，无密码；启动前先运行 redis-server）
+  # 作用：画像页/报表这类"读多写少"的数据放 Redis，1000 并发时请求在缓存层就返回，
+  #       MySQL 只承担缓存未命中（首次访问/缓存过期）的回源查询
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 0
+      timeout: 2000ms          # 单次命令超时：Redis 慢响应时快速失败，不拖住 Tomcat 线程
+      lettuce:
+        pool:
+          max-active: 16       # 与 MySQL 连接池同思路：够用即可，不是越大越好
+          max-idle: 8
+          min-idle: 2
+          max-wait: 1000ms
+
+mybatis-plus:
+  configuration:
+    # SQL 日志：开发期打印到控制台，方便教学演示"插件自动拼出了什么 SQL"
+    # 上生产务必删除此行（日志量巨大）
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    map-underscore-to-camel-case: true  # 数据库下划线列名 -> Java 驼峰属性（emp_no -> empNo）
+  global-config:
+    banner: false # 关闭 MyBatis-Plus 启动横幅，控制台清爽些
+
+# 日志级别：cn.skye17 包下用 debug 便于开发调试
+logging:
+  level:
+    cn.skye17: debug
+
+# ============================================================
+# AI 能力点评配置（两种模式，可切换）
+#   模式一（默认）：enabled=false -> 规则引擎离线生成，毫秒级返回，不依赖网络
+#   模式二：把 enabled 改为 true 并填上 api-key -> 调用 OpenAI 兼容大模型，
+#           生成更自然的点评；调用失败会自动回退模式一，页面不会报错
+# 建议用环境变量传 Key，避免把密钥写进代码仓库：
+#   AI_ENABLED=true  AI_API_KEY=sk-xxx  AI_BASE_URL=https://api.deepseek.com  AI_MODEL=deepseek-chat
+# ============================================================
+ai:
+  enabled: ${AI_ENABLED:false}                    # 是否启用大模型
+  base-url: ${AI_BASE_URL:https://api.deepseek.com}
+  api-key: ${AI_API_KEY:}                         # 留空 = 走规则引擎
+  model: ${AI_MODEL:deepseek-chat}                # 模型名（按所接平台的实际名称填写）
+
+# ============================================================
+# 应用自定义配置
+# ============================================================
+app:
+  # 上传文件根目录：成果 PDF 资料存到 uploadDir/achievement/ 下
+  # 生产通过环境变量 UPLOAD_DIR 指定绝对路径（如 /opt/teacher-photo/uploads）
+  upload-dir: ${UPLOAD_DIR:./uploads}
+
+  # 四维评分规则口径（与 ScoreProperties 字段一一对应，改这里无需改代码）
+  score:
+    year-target-hours: 72
+    # 教学实绩 = 基础 60 + 教学能力学时×0.5（封顶 25）+ 已审核教学成果×6（封顶 15）+ 教资 5
+    teaching-base: 60
+    teaching-hours-per-unit: 0.5
+    teaching-hours-cap: 25
+    teaching-achievement-per-item: 6
+    teaching-achievement-cap: 15
+    teach-cert-bonus: 5
+    # 科研产出 = 基础 62 + 已审核科研成果加权分（封顶 30）+ 教研科研学时×0.3（封顶 8）
+    research-base: 62
+    research-achievement-cap: 30
+    research-study-hours-per-unit: 0.3
+    research-study-hours-cap: 8
+    # 教研发展 = 基础 62 + 已审核教研成果×8（封顶 28）+ 教研科研学时×0.4（封顶 10）
+    teaching-research-base: 62
+    teaching-research-per-item: 8
+    teaching-research-cap: 28
+    teaching-research-study-hours-per-unit: 0.4
+    teaching-research-study-hours-cap: 10
+    # 专业成长 = 基础 50 + 年度学时完成率×30 + 学历/职称加分 + 企业实践×0.15（封顶 12）+ 任务完成率×10
+    growth-base: 50
+    growth-hours-weight: 30
+    enterprise-hours-per-unit: 0.15
+    enterprise-hours-cap: 12
+    task-rate-weight: 10
+    # 等级 / 预警阈值
+    excellent-threshold: 85
+    pass-threshold: 70
+    warning-threshold: 60
+    light-warning-threshold: 75

@@ -1,0 +1,208 @@
+/* @author skye17 */
+/* ===== Tailwind 入口指令 ===== */
+/* base：浏览器样式重置；components：组件类；utilities：工具类（如 flex、p-4、text-sm） */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 全局基础样式：等价于原 HTML 中 <body class="bg-bg-page font-sans text-gray-800"> */
+@layer base {
+    body {
+        @apply bg-bg-page font-sans text-gray-800;
+    }
+}
+
+/* ===== 自定义公共样式类 ===== */
+/* 迁移自原 HTML <style type="text/tailwindcss"> 中的 @layer utilities，
+   页面里直接写类名即可使用，避免每个组件重复书写相同的工具类组合 */
+@layer utilities {
+    /* 侧边栏菜单项：hover 变强调色；追加 .active 类时为深蓝底白字的选中态 */
+    .nav-item {
+        @apply px-4 py-2.5 rounded-md cursor-pointer transition-all duration-200 text-gray-700 flex items-center gap-3;
+    }
+    .nav-item:hover {
+        @apply text-accent bg-primary/5;
+    }
+    .nav-item.active {
+        @apply bg-primary text-white font-medium;
+    }
+    .nav-item.active:hover {
+        @apply text-white bg-primary-light;
+    }
+    /* 顶栏「设置」面板内的菜单项：hover 淡蓝底，当前所在页用左侧主色条标出 */
+    .settings-item {
+        @apply flex items-center gap-3 px-3 py-2.5 rounded-md cursor-pointer text-gray-700;
+        transition: background-color .2s ease, box-shadow .2s ease, color .2s ease;
+    }
+    .settings-item:hover {
+        @apply bg-primary/5 text-primary;
+    }
+    .settings-item.active {
+        @apply bg-primary/5 text-primary;
+        box-shadow: inset 2px 0 0 #003366;
+    }
+    .settings-item .settings-icon {
+        @apply w-8 h-8 rounded-md bg-bg-page flex items-center justify-center text-base flex-shrink-0;
+    }
+    .settings-item.active .settings-icon {
+        @apply bg-white;
+    }
+    /* 按钮：btn-primary 深蓝底白字；btn-outline 深蓝描边 */
+    .btn-primary {
+        @apply bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-light transition-all duration-200;
+    }
+    .btn-outline {
+        @apply border border-primary text-primary px-4 py-2 rounded-md hover:bg-primary/5 transition-all duration-200;
+    }
+    /* 卡片容器：白底圆角带浅色边框，页面内容统一用它分区 */
+    .card {
+        @apply bg-white rounded-lg border border-border-light p-5;
+    }
+    /* 表格：table-th 表头 / table-td 单元格 / .table-row:hover 行悬停高亮 */
+    .table-th {
+        @apply text-left px-4 py-3 bg-bg-page text-gray-600 font-medium text-sm border-b border-border-light;
+    }
+    .table-td {
+        @apply px-4 py-3 text-sm border-b border-border-light;
+    }
+    .table-row {
+        /* 行悬停高亮时背景色平滑过渡，避免瞬间变色显得生硬；编辑态背景/左边框也走同一过渡 */
+        transition: background-color .3s ease, box-shadow .3s ease;
+    }
+    .table-row:hover {
+        @apply bg-primary/5;
+    }
+    /* 小标签（如「已审核」「重度预警」），配合 bg-xxx/10 与 text-xxx 颜色类使用 */
+    .tag {
+        @apply px-2 py-0.5 rounded text-xs font-medium;
+    }
+    /* 表单：form-label 标签 / form-input 输入框（聚焦变主色边框）/ form-group-title 分组标题 */
+    .form-label {
+        @apply block text-sm text-gray-600 mb-1.5;
+    }
+    .form-input {
+        @apply w-full px-3 py-2 border border-border-light rounded-md focus:outline-none focus:border-primary transition-colors text-sm;
+    }
+    .form-group-title {
+        @apply font-medium text-primary border-l-2 border-primary pl-2 mb-3 mt-1;
+    }
+}
+
+/* ===== 动画特效 ===== */
+
+/* 关键帧：淡入上浮（页面内容、卡片、登录表单入场） */
+@keyframes fade-up {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+/* 关键帧：缩放入场（弹窗面板，带轻微回弹更生动） */
+@keyframes scale-in {
+    from { opacity: 0; transform: scale(.92) translateY(10px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+/* 关键帧：从左侧滑入（侧边栏菜单项依次入场） */
+@keyframes slide-right {
+    from { opacity: 0; transform: translateX(-14px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+/* 关键帧：上下漂浮（登录页装饰圆，无限循环） */
+@keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-16px); }
+}
+/* 关键帧：弹性放大入场（权限管理统计卡片，带轻微回弹） */
+@keyframes pop {
+    from { opacity: 0; transform: scale(.9); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+/* 动画工具类：元素插入 DOM 时自动播放（"both" 让 delay 期间保持初始透明状态） */
+.animate-fade-up     { animation: fade-up .5s ease-out both; }
+.animate-scale-in    { animation: scale-in .25s cubic-bezier(.34,1.56,.64,1) both; }
+.animate-slide-right { animation: slide-right .4s ease-out both; }
+.animate-float       { animation: float 5s ease-in-out infinite; }
+.animate-pop         { animation: pop .3s cubic-bezier(.34,1.56,.64,1) both; }
+.animate-float-slow  { animation: float 7s ease-in-out 1s infinite; }
+
+/* 卡片悬停：轻微上浮 + 投影加深，让可交互区域更有"呼吸感" */
+.card {
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(26, 35, 126, .08);
+}
+
+/* 页面切换过渡：MainLayout 内容区 <Transition name="page">
+   旧页面淡出并上移，新页面淡入下落，配合 mode="out-in" 一进一出；
+   叠加极轻微的缩放，让切换有层次但不至于晃动 */
+.page-enter-active, .page-leave-active {
+    transition: opacity .24s ease, transform .24s cubic-bezier(.22, .61, .36, 1);
+}
+.page-enter-from { opacity: 0; transform: translateY(14px) scale(.995); }
+.page-leave-to   { opacity: 0; transform: translateY(-10px) scale(.995); }
+
+/* 弹窗过渡：<Transition name="modal"> 控制遮罩淡入淡出；
+   面板入场播放 scale-in 回弹动画，离场反向播放缩小消失 */
+.modal-enter-active, .modal-leave-active { transition: opacity .2s ease; }
+.modal-enter-from, .modal-leave-to { opacity: 0; }
+.modal-enter-active .modal-panel { animation: scale-in .25s cubic-bezier(.34,1.56,.64,1) both; }
+.modal-leave-active .modal-panel { animation: scale-in .18s ease reverse both; }
+
+/* 下拉菜单过渡：<Transition name="drop">（右上角用户菜单）
+   以右上角为原点缩放展开，视觉上像从头像处"生长"出来 */
+.drop-enter-active, .drop-leave-active { transition: opacity .15s ease, transform .15s ease; transform-origin: top right; }
+.drop-enter-from, .drop-leave-to { opacity: 0; transform: scale(.92) translateY(-6px); }
+
+/* 表格行入场：翻页 / 查询后逐行淡入上浮
+   页面给每行内联 animationDelay（按索引递增），10 行形成瀑布式错落入场 */
+@keyframes row-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.animate-row { animation: row-in .32s ease-out both; }
+
+/* 表格行编辑态（计划任务「编辑/保存/取消」）：
+   1. 行背景变淡蓝 + 左侧主色条，突出正在编辑的行，背景过渡见 .table-row
+   2. 单元格切换时逐列淡入上浮（nth-child 错开 30ms，形成从左到右的涟漪） */
+.table-row.is-editing {
+    background: rgba(0, 51, 102, .06);
+    box-shadow: inset 3px 0 0 #003366;
+}
+@keyframes cell-in {
+    from { opacity: 0; transform: translateY(5px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.task-table .table-td { animation: cell-in .25s ease-out both; }
+.task-table .table-td:nth-child(2) { animation-delay: .04s; }
+.task-table .table-td:nth-child(3) { animation-delay: .08s; }
+.task-table .table-td:nth-child(4) { animation-delay: .12s; }
+
+/* AI 对话气泡入场：新消息从下方轻微放大淡入 */
+@keyframes chat-in {
+    from { opacity: 0; transform: translateY(6px) scale(.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-chat-in { animation: chat-in .26s ease-out both; }
+
+/* 页签下划线：切换页签时从中间向两侧展开，比瞬间出现更有指向性 */
+@keyframes tab-line {
+    from { opacity: .3; transform: scaleX(0); }
+    to   { opacity: 1; transform: scaleX(1); }
+}
+.animate-tab-line { animation: tab-line .28s cubic-bezier(.22, .61, .36, 1) both; }
+
+/* 按钮按压反馈：所有可用按钮点下去有轻微下沉 + 收缩，手感更真实 */
+button:not(:disabled):active {
+    transform: translateY(1px) scale(.98);
+}
+
+/* 无障碍：系统开启"减少动态效果"时几乎关闭全部动画，避免眩晕 */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

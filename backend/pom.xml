@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  青年教师数字画像评价系统 - 后端工程（Spring Boot 3 + MyBatis-Plus + MySQL）
+  @author skye17
+
+  技术栈说明（教学用）：
+  - spring-boot-starter-web：内置 Tomcat，提供 REST 接口能力（对应"接口层 Controller"）
+  - mybatis-plus-spring-boot3-starter：MyBatis-Plus，国内主流 ORM 框架，
+    在 MyBatis 基础上封装了单表 CRUD 和分页插件，少写 80% 的 SQL（对应"数据层 Mapper"）
+  - mysql-connector-j：MySQL 官方 JDBC 驱动
+  - lombok：@Data 注解自动生成 getter/setter，让实体类干净（IDEA 原生支持）
+
+  编译运行要求：JDK 17+、MySQL 8.x（建库脚本见 sql/schema.sql）
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- 继承 Spring Boot 官方父工程：统一管理所有依赖的版本号 -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.12</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>cn.skye17</groupId>
+    <artifactId>teacher-photo-backend</artifactId>
+    <version>1.0.0</version>
+    <name>teacher-photo-backend</name>
+    <description>青年教师数字画像评价系统后端 - 教师信息管理（新增/查询）</description>
+
+    <properties>
+        <java.version>17</java.version>
+        <mybatis-plus.version>3.5.7</mybatis-plus.version>
+    </properties>
+
+    <dependencies>
+        <!-- Web：REST 接口 + 内置 Tomcat（1000 并发的线程池在 application.yml 中调优） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- MyBatis-Plus（Boot3 专用 starter）：分页查询、单表 CRUD 全靠它 -->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+            <version>${mybatis-plus.version}</version>
+        </dependency>
+
+        <!-- MySQL 驱动（版本由 Spring Boot 父工程管理，无需写版本号） -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Redis + Spring Cache：把"读多写少"的画像数据放进 Redis，
+             1000 并发下绝大多数请求在 Redis 命中，不再打到 MySQL（连接池只有 20 个，数据库是真正的瓶颈） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+        <!-- Spring Cache 抽象层：@Cacheable / @CacheEvict 注解驱动，业务代码不感知 Redis 的存在 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-cache</artifactId>
+        </dependency>
+        <!-- Lettuce 连接池：并发取 Redis 连接时复用已有连接，避免每次新建 TCP 连接的开销 -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-pool2</artifactId>
+        </dependency>
+
+        <!-- Apache POI：解析/生成 Excel（课时汇总的月度课时导入与模板下载） -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.2.5</version>
+        </dependency>
+
+        <!-- Lombok：编译期生成 getter/setter，运行时无额外开销 -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <!-- test：后续接口测试可用（当前未写测试用例，保留依赖） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Spring Boot 打包插件：mvn package 直接生成可执行 jar -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

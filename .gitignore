@@ -1,0 +1,15 @@
+# 依赖与构建产物
+node_modules/
+dist/
+target/
+
+# 编辑器与工具缓存
+.vite/
+.vscode/
+.idea/
+.screenshots/
+*.log
+
+# 数据库/临时文件
+dump.rdb
+uploads/
