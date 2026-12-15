@@ -13,3 +13,9 @@ target/
 # 数据库/临时文件
 dump.rdb
 uploads/
+.uploads/
+
+# 与开发无关的本地资料（文档、素材、AI 记录）
+软著登记材料/
+试卷排版优化/
+.trae/
