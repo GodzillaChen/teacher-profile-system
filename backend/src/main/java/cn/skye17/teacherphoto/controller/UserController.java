@@ -32,10 +32,10 @@ public class UserController {
 
     private final UserService userService;
 
-    /** 查询全部账号：账号管理页表格数据源（数据量小，教学阶段不做分页） */
+    /** 查询全部账号：账号管理页表格数据源（仅校级管理员，数据量小不做分页） */
     @GetMapping
     public Result<List<User>> list() {
-        return Result.ok(userService.listAll());
+        return Result.ok(userService.listAll(AuthContext.getUserId()));
     }
 
     /**

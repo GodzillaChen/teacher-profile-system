@@ -48,9 +48,10 @@ public class MonthlyHoursController {
         return Result.ok(monthlyHoursService.importExcel(file, AuthContext.getUserId(), year));
     }
 
-    /** 下载导入模板 */
+    /** 下载导入模板（仅校级/部门管理者：模板只服务于导入功能） */
     @GetMapping("/template")
     public ResponseEntity<byte[]> template() {
+        accessGuard.assertManager();
         byte[] bytes = monthlyHoursService.buildTemplate();
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))

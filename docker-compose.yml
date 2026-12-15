@@ -1,0 +1,75 @@
+# 部署：docker compose up -d --build
+# 数据中心：mysql / redis / backend 仅容器网络内可见，仅 frontend 暴露 80
+services:
+    frontend:
+        build:
+            context: .
+            dockerfile: frontend.Dockerfile
+        ports:
+            - "80:80"
+        depends_on:
+            - backend
+        restart: unless-stopped
+
+    backend:
+        build:
+            context: .
+            dockerfile: backend.Dockerfile
+        environment:
+            # 覆盖 application.yml 中的 localhost 配置，指向 compose 内的服务名
+            SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/teacher_photo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+            SPRING_DATASOURCE_USERNAME: root
+            SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+            REDIS_HOST: redis
+            UPLOAD_DIR: /app/uploads
+            TZ: Asia/Shanghai
+            AI_ENABLED: ${AI_ENABLED:-false}
+            AI_BASE_URL: ${AI_BASE_URL:-https://api.deepseek.com}
+            AI_MODEL: ${AI_MODEL:-deepseek-chat}
+            AI_API_KEY: ${AI_API_KEY:-}
+        volumes:
+            # 教师上传的 PDF 附件持久化，容器重建不丢
+            - uploads_data:/app/uploads
+        depends_on:
+            mysql:
+                condition: service_healthy
+            redis:
+                condition: service_started
+        restart: unless-stopped
+
+    mysql:
+        image: mysql:8.0
+        command: --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci
+        environment:
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+            MYSQL_DATABASE: teacher_photo
+            TZ: Asia/Shanghai
+        volumes:
+            - mysql_data:/var/lib/mysql
+            - ./mysql-charset.cnf:/etc/mysql/conf.d/charset.cnf:ro
+            # 首次启动（数据卷为空）时按文件名顺序初始化库表与演示数据
+            - ./backend/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+            - ./backend/sql/import_depts.sql:/docker-entrypoint-initdb.d/02-depts.sql:ro
+            - ./backend/sql/import_teachers.sql:/docker-entrypoint-initdb.d/03-teachers.sql:ro
+            - ./backend/sql/import_users.sql:/docker-entrypoint-initdb.d/04-users.sql:ro
+            - ./backend/sql/import_scores.sql:/docker-entrypoint-initdb.d/05-scores.sql:ro
+            - ./backend/sql/import_scores_growth.sql:/docker-entrypoint-initdb.d/06-scores-growth.sql:ro
+            - ./backend/sql/import_training.sql:/docker-entrypoint-initdb.d/07-training.sql:ro
+            - ./backend/sql/monthly_hours_schema.sql:/docker-entrypoint-initdb.d/08-monthly-hours.sql:ro
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+            interval: 5s
+            timeout: 5s
+            retries: 30
+        restart: unless-stopped
+
+    redis:
+        image: redis:7-alpine
+        volumes:
+            - redis_data:/data
+        restart: unless-stopped
+
+volumes:
+    mysql_data:
+    redis_data:
+    uploads_data:

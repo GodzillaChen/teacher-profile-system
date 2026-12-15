@@ -5,6 +5,8 @@
 // 配合数据库唯一约束，1000 人同时提交同一工号也只有 1 条能成功，其余返回友好提示
 package cn.skye17.teacherphoto.service.impl;
 
+import cn.skye17.teacherphoto.common.ForbiddenException;
+
 import cn.skye17.teacherphoto.entity.Teacher;
 import cn.skye17.teacherphoto.entity.User;
 import cn.skye17.teacherphoto.mapper.TeacherMapper;
@@ -149,11 +151,11 @@ public class TeacherServiceImpl implements TeacherService {
         String role = operator.getRole();
         if ("dept".equals(role)) {
             if (!Objects.equals(db.getDept(), operator.getDept())) {
-                throw new IllegalArgumentException("只能修改本部门教师的信息");
+                throw new ForbiddenException("只能修改本部门教师的信息");
             }
         } else if (!"admin".equals(role)) {
             if (!Objects.equals(operator.getEmpNo(), db.getEmpNo())) {
-                throw new IllegalArgumentException("只能修改本人的信息");
+                throw new ForbiddenException("只能修改本人的信息");
             }
             teacher.setPostCategory(db.getPostCategory());
             teacher.setTeacherType(db.getTeacherType());
@@ -293,6 +295,17 @@ public class TeacherServiceImpl implements TeacherService {
         }
     }
 
+    @Override
+    public List<Teacher> listByEmpNos(List<String> empNos) {
+        if (empNos == null || empNos.isEmpty()) {
+            return List.of();
+        }
+        return teacherMapper.selectList(
+                new LambdaQueryWrapper<Teacher>()
+                        .in(Teacher::getEmpNo, empNos)
+                        .orderByAsc(Teacher::getId));
+    }
+
     /** 把 Excel 一行解析成教师实体（列顺序与 TEMPLATE_HEADERS 一致） */
     private Teacher parseRow(Row row, DataFormatter fmt) {
         Teacher t = new Teacher();
@@ -400,7 +413,7 @@ public class TeacherServiceImpl implements TeacherService {
     private void requireAdmin(String operatorId) {
         User operator = requireOperator(operatorId);
         if (!"admin".equals(operator.getRole())) {
-            throw new IllegalArgumentException("仅校级管理员可执行该操作");
+            throw new ForbiddenException("仅校级管理员可执行该操作");
         }
     }
 }

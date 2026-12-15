@@ -18,10 +18,11 @@ public interface UserService {
     User login(String userId, String password);
 
     /**
-     * 查询全部账号（账号管理页表格 + 各处"教师账号"下拉的数据源）
+     * 查询全部账号（仅校级管理员；账号管理页表格的数据源）
+     * @param operatorId 操作人登录工号（后端校验必须是 admin，防止教师枚举账号）
      * @return 账号列表（password 已清空），按主键升序 = admin 在前、教师账号在后
      */
-    List<User> listAll();
+    List<User> listAll(String operatorId);
 
     /**
      * 新增账号（仅校级管理员）

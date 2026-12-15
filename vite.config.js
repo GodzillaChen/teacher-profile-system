@@ -1,25 +1,64 @@
-// Vite 构建工具配置文件
+// Vite 构建配置
 // @author skye17
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { fileURLToPath, URL } from 'node:url'
 
-export default defineConfig({
-    // 注册 Vue 插件：让 Vite 能识别并编译 .vue 单文件组件
-    plugins: [vue()],
+export default defineConfig(async ({ mode }) => {
+    const env = loadEnv(mode, process.cwd(), '')
+    const mockEnabled = env.VITE_MOCK_ENABLED === 'true'
 
-    // 开发服务器代理：前端代码请求 /api/xxx 时，Vite 会转发到后端 8080
-    // 好处：前端只用写相对路径 /api/...，不出现跨域问题，也不用关心后端地址
-    server: {
-        proxy: {
-            '/api': {
-                target: 'http://localhost:8080',
-                changeOrigin: true
-            }
+    const plugins = [vue()]
+
+    // vite-plugin-mock：开发期本地 mock 接口，避免前后端联调依赖
+    // 生产构建时自动跳过（mockEnabled 默认 false）
+    if (mockEnabled) {
+        try {
+            const { viteMockServe } = await import('vite-plugin-mock')
+            plugins.push(
+                viteMockServe({
+                    mockPath: 'mock',
+                    enable: true,
+                    logger: true
+                })
+            )
+        } catch (e) {
+            console.warn('[vite-config] vite-plugin-mock 未安装，跳过 mock 启用。运行 `npm i -D vite-plugin-mock` 即可。')
         }
-    },
+    }
 
-    // Vitest 单元测试配置（npm test 时使用，复用 Vite 的插件与别名）
-    test: {
-        environment: 'jsdom' // 模拟浏览器 DOM 环境，让组件测试可以真实挂载
+    return {
+        plugins,
+
+        resolve: {
+            // @ 指向 src，避免到处写 ../../ 造成层级混乱
+            alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }
+        },
+
+        server: {
+            proxy: {
+                // mock 插件开启时，/api 会被插件拦截；未开启时走后端反代
+                '/api': { target: 'http://localhost:8080', changeOrigin: true }
+            }
+        },
+
+        build: {
+            // 路由级懒加载后，把体积最大的第三方库单独拆包，首屏只下载必要代码
+            rollupOptions: {
+                output: {
+                    manualChunks: {
+                        vue: ['vue', 'vue-router', 'pinia'],
+                        echarts: ['echarts']
+                    }
+                }
+            }
+        },
+
+        test: {
+            environment: 'jsdom',
+            globals: true,
+            // vitest 3 默认不自动解析 @ 别名到文件系统，这里显式指定
+            alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }
+        }
     }
 })

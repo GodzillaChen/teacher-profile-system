@@ -5,6 +5,8 @@
 //   用户体验更好；代价是多一次查询，单表按唯一索引查，开销可忽略
 package cn.skye17.teacherphoto.service.impl;
 
+import cn.skye17.teacherphoto.common.ForbiddenException;
+
 import cn.skye17.teacherphoto.entity.User;
 import cn.skye17.teacherphoto.mapper.UserMapper;
 import cn.skye17.teacherphoto.service.UserService;
@@ -61,7 +63,9 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public List<User> listAll() {
+    public List<User> listAll(String operatorId) {
+        // 权限：仅校级管理员可枚举账号，避免教师/部门账号通过接口获取全员账号信息
+        requireAdmin(operatorId);
         // 按主键升序：admin/dept01 在前，teacher01~05 在后，与演示账号顺序一致
         List<User> users = userMapper.selectList(
                 new LambdaQueryWrapper<User>().orderByAsc(User::getId));
@@ -185,7 +189,7 @@ public class UserServiceImpl implements UserService {
         User operator = userMapper.selectOne(
                 new LambdaQueryWrapper<User>().eq(User::getUserId, operatorId));
         if (operator == null || !"admin".equals(operator.getRole())) {
-            throw new IllegalArgumentException("仅校级管理员可设置下级账号权限");
+            throw new ForbiddenException("仅校级管理员可设置下级账号权限");
         }
         return operator;
     }

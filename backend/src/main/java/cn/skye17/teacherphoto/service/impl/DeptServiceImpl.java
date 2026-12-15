@@ -8,6 +8,8 @@
 //   4. 删除前先数引用，还有教师/账号挂着就拒绝，防止部门被删后数据变孤儿。
 package cn.skye17.teacherphoto.service.impl;
 
+import cn.skye17.teacherphoto.common.ForbiddenException;
+
 import cn.skye17.teacherphoto.entity.Dept;
 import cn.skye17.teacherphoto.entity.Teacher;
 import cn.skye17.teacherphoto.entity.User;
@@ -147,7 +149,7 @@ public class DeptServiceImpl implements DeptService {
         User operator = userMapper.selectOne(
                 new LambdaQueryWrapper<User>().eq(User::getUserId, operatorId));
         if (operator == null || !"admin".equals(operator.getRole())) {
-            throw new IllegalArgumentException("仅校级管理员可管理部门");
+            throw new ForbiddenException("仅校级管理员可管理部门");
         }
     }
 

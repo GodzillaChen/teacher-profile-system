@@ -2,6 +2,8 @@
 // 操作日志业务实现：写入日志 + 校级管理员分页查询
 package cn.skye17.teacherphoto.service.impl;
 
+import cn.skye17.teacherphoto.common.ForbiddenException;
+
 import cn.skye17.teacherphoto.entity.OperationLog;
 import cn.skye17.teacherphoto.entity.User;
 import cn.skye17.teacherphoto.mapper.OperationLogMapper;
@@ -87,7 +89,7 @@ public class OperationLogServiceImpl implements OperationLogService {
         User operator = userMapper.selectOne(
                 new LambdaQueryWrapper<User>().eq(User::getUserId, operatorId));
         if (operator == null || !"admin".equals(operator.getRole())) {
-            throw new IllegalArgumentException("仅校级管理员可查看操作日志");
+            throw new ForbiddenException("仅校级管理员可查看操作日志");
         }
     }
 

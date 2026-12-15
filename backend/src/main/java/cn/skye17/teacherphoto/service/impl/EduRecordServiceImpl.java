@@ -3,6 +3,8 @@
 // PDF 校验规则与教科研成果一致：扩展名 + %PDF 魔数双重校验
 package cn.skye17.teacherphoto.service.impl;
 
+import cn.skye17.teacherphoto.common.ForbiddenException;
+
 import cn.skye17.teacherphoto.config.UploadProperties;
 import cn.skye17.teacherphoto.entity.EduRecord;
 import cn.skye17.teacherphoto.entity.EduRecordFile;
@@ -149,7 +151,7 @@ public class EduRecordServiceImpl implements EduRecordService {
         User operator = userMapper.selectOne(new LambdaQueryWrapper<User>()
                 .eq(User::getUserId, operatorId));
         if (operator == null || "teacher".equals(operator.getRole())) {
-            throw new IllegalArgumentException("仅校级或部门管理者可审核");
+            throw new ForbiddenException("仅校级或部门管理者可审核");
         }
         EduRecord record = eduRecordMapper.selectById(id);
         if (record == null) {
@@ -163,7 +165,7 @@ public class EduRecordServiceImpl implements EduRecordService {
             Teacher teacher = teacherMapper.selectOne(new LambdaQueryWrapper<Teacher>()
                     .eq(Teacher::getEmpNo, record.getEmpNo()));
             if (teacher == null || !Objects.equals(teacher.getDept(), operator.getDept())) {
-                throw new IllegalArgumentException("只能审核本部门教师的记录");
+                throw new ForbiddenException("只能审核本部门教师的记录");
             }
         }
         record.setStatus("已审核");
@@ -192,7 +194,7 @@ public class EduRecordServiceImpl implements EduRecordService {
             Teacher teacher = teacherMapper.selectOne(new LambdaQueryWrapper<Teacher>()
                     .eq(Teacher::getEmpNo, record.getEmpNo()));
             if (teacher == null || !Objects.equals(teacher.getDept(), operator.getDept())) {
-                throw new IllegalArgumentException("只能驳回本部门教师的记录");
+                throw new ForbiddenException("只能驳回本部门教师的记录");
             }
         }
         record.setStatus("已驳回");
@@ -285,7 +287,7 @@ public class EduRecordServiceImpl implements EduRecordService {
         User operator = userMapper.selectOne(new LambdaQueryWrapper<User>()
                 .eq(User::getUserId, operatorId.trim()));
         if (operator == null || "teacher".equals(operator.getRole())) {
-            throw new IllegalArgumentException("仅校级或部门管理者可查看审核列表");
+            throw new ForbiddenException("仅校级或部门管理者可查看审核列表");
         }
         return operator;
     }
@@ -314,12 +316,12 @@ public class EduRecordServiceImpl implements EduRecordService {
         }
         if ("dept".equals(operator.getRole())) {
             if (!Objects.equals(teacher.getDept(), operator.getDept())) {
-                throw new IllegalArgumentException("无权查看其他部门教师的资料");
+                throw new ForbiddenException("无权查看其他部门教师的资料");
             }
             return;
         }
         if (!Objects.equals(operator.getEmpNo(), targetEmpNo)) {
-            throw new IllegalArgumentException("只能查看本人的资料");
+            throw new ForbiddenException("只能查看本人的资料");
         }
     }
 
@@ -357,7 +359,7 @@ public class EduRecordServiceImpl implements EduRecordService {
             throw new IllegalArgumentException("记录不存在，可能已被删除");
         }
         if (!Objects.equals(old.getEmpNo(), empNo.trim())) {
-            throw new IllegalArgumentException("只能操作本人上报的记录");
+            throw new ForbiddenException("只能操作本人上报的记录");
         }
         return old;
     }

@@ -1,0 +1,34 @@
+name: Deploy
+
+on:
+    push:
+        branches: [main]
+
+jobs:
+    deploy:
+        needs: [lint, test, build]
+        if: success()
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: npm
+            - run: npm ci --no-audit --no-fund
+            - run: npm run build
+            - uses: appleboy/ssh-action@v1
+              with:
+                  host: 8.156.85.253
+                  username: root
+                  key: ${{ secrets.SSH_KEY }}
+                  script: |
+                      set -e
+                      cd /opt/teacher-photo
+                      mkdir -p web
+                      rm -rf web/dist
+                      tar -czf dist.tar.gz -C dist .
+                      scp dist.tar.gz root@8.156.85.253:/opt/teacher-photo/web/
+                      tar -xzf /opt/teacher-photo/web/dist.tar.gz -C /opt/teacher-photo/web/
+                      rm -f /opt/teacher-photo/web/dist.tar.gz
+                      nginx -s reload || (echo "部署失败" && exit 1)

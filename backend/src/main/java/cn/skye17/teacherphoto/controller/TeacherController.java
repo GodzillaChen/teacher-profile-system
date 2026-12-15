@@ -13,6 +13,8 @@
 package cn.skye17.teacherphoto.controller;
 
 import cn.skye17.teacherphoto.common.AuthContext;
+import cn.skye17.teacherphoto.common.ForbiddenException;
+import cn.skye17.teacherphoto.common.PageResult;
 import cn.skye17.teacherphoto.common.Result;
 import cn.skye17.teacherphoto.entity.Teacher;
 import cn.skye17.teacherphoto.service.TeacherService;
@@ -36,7 +38,10 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController // = @Controller + @ResponseBody：返回值自动转 JSON
 @RequestMapping("/api/teachers") // 本控制器下所有接口的公共前缀
@@ -123,5 +128,58 @@ public class TeacherController {
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + filename)
                 .body(bytes);
+    }
+
+    /**
+     * 按工号集合批量查询教师（画像弹窗批量查看时用）。
+     * 权限：遍历每个工号，越权的直接过滤掉（不报错，返回能看到的那部分）。
+     * 示例：GET /api/teachers/by-empnos?empNos=T001,T002,T003
+     */
+    @GetMapping("/by-empnos")
+    public Result<List<Teacher>> listByEmpNos(@RequestParam String empNos) {
+        // 逗号分隔 → List，去空去首尾空格
+        List<String> parsed = Arrays.stream(empNos.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .distinct()
+                .collect(Collectors.toList());
+
+        // 过滤越权工号：只能看自己或本部门（admin 全放行）
+        List<String> visible = parsed.stream()
+                .filter(empNo -> canViewSafely(empNo))
+                .collect(Collectors.toList());
+
+        if (visible.isEmpty()) {
+            return Result.success(List.of());
+        }
+        return Result.success(teacherService.listByEmpNos(visible));
+    }
+
+    /**
+     * 服务端分页拉教师列表（给前端选择器/分页组件用，避免前端硬拉全量再本地分页）。
+     * 与 GET /api/teachers 的区别：
+     *   - 返回 PageResult 结构 { list, total, pageNum, pageSize, pages } 而不是 MyBatis-Plus 的 IPage
+     *   - 只接受 keyword / dept 两个筛选（选择器场景够用，避免参数膨胀）
+     * 权限：与 GET /api/teachers 一致——部门管理者强制本部门。
+     * 示例：GET /api/teachers/page?pageNum=1&pageSize=10&keyword=张&dept=航天工程系
+     */
+    @GetMapping("/page")
+    public Result<PageResult<Teacher>> page(@RequestParam(defaultValue = "1") int pageNum,
+                                            @RequestParam(defaultValue = "10") int pageSize,
+                                            @RequestParam(required = false) String keyword,
+                                            @RequestParam(required = false) String dept) {
+        String scopeDept = accessGuard.managerDept(dept);
+        IPage<Teacher> page = teacherService.pageQuery(pageNum, pageSize, keyword, scopeDept, null, null);
+        return Result.success(PageResult.of(page));
+    }
+
+    /** 辅助：静默判断某个工号是否在当前登录人的可见范围内（不抛异常，越权返回 false） */
+    private boolean canViewSafely(String empNo) {
+        try {
+            accessGuard.assertCanViewTeacher(empNo);
+            return true;
+        } catch (IllegalArgumentException | ForbiddenException ignored) {
+            return false;
+        }
     }
 }

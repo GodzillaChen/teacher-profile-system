@@ -3,6 +3,8 @@
 // 写操作统一 @CacheEvict 清空 planTask 缓存，保证下次查询立刻看到最新清单
 package cn.skye17.teacherphoto.service.impl;
 
+import cn.skye17.teacherphoto.common.ForbiddenException;
+
 import cn.skye17.teacherphoto.entity.PlanTask;
 import cn.skye17.teacherphoto.mapper.PlanTaskMapper;
 import cn.skye17.teacherphoto.service.PlanTaskService;
@@ -65,7 +67,7 @@ public class PlanTaskServiceImpl implements PlanTaskService {
         }
         // 2. 教师只能改自己的任务（empNo 与任务原属教师不一致时拒绝）
         if (!Objects.equals(old.getEmpNo(), task.getEmpNo())) {
-            throw new IllegalArgumentException("只能修改自己的计划任务");
+            throw new ForbiddenException("只能修改自己的计划任务");
         }
         // 3. 只更新三个可编辑字段，其余保持不变
         old.setTitle(task.getTitle().trim());
@@ -83,7 +85,7 @@ public class PlanTaskServiceImpl implements PlanTaskService {
         }
         // 教师只能删自己的任务
         if (!Objects.equals(old.getEmpNo(), empNo)) {
-            throw new IllegalArgumentException("只能删除自己的计划任务");
+            throw new ForbiddenException("只能删除自己的计划任务");
         }
         planTaskMapper.deleteById(id);
     }

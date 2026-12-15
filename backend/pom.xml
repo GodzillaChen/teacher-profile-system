@@ -43,6 +43,12 @@
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
+        <!-- 参数校验：@Valid / @NotNull 等注解驱动（GlobalExceptionHandler 统一翻译校验失败为 Result 格式） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
         <!-- MyBatis-Plus（Boot3 专用 starter）：分页查询、单表 CRUD 全靠它 -->
         <dependency>
             <groupId>com.baomidou</groupId>

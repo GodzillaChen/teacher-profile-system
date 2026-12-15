@@ -5,6 +5,8 @@
 // 写操作统一 @CacheEvict 清空 achievement 缓存，保证教师端查询立刻看到最新数据
 package cn.skye17.teacherphoto.service.impl;
 
+import cn.skye17.teacherphoto.common.ForbiddenException;
+
 import cn.skye17.teacherphoto.config.UploadProperties;
 import cn.skye17.teacherphoto.entity.Achievement;
 import cn.skye17.teacherphoto.entity.AchievementFile;
@@ -163,7 +165,7 @@ public class AchievementServiceImpl implements AchievementService {
         User operator = userMapper.selectOne(new LambdaQueryWrapper<User>()
                 .eq(User::getUserId, operatorId));
         if (operator == null || "teacher".equals(operator.getRole())) {
-            throw new IllegalArgumentException("仅校级或部门管理者可审核");
+            throw new ForbiddenException("仅校级或部门管理者可审核");
         }
         // 2. 成果必须存在
         Achievement achievement = achievementMapper.selectById(id);
@@ -178,7 +180,7 @@ public class AchievementServiceImpl implements AchievementService {
             Teacher teacher = teacherMapper.selectOne(new LambdaQueryWrapper<Teacher>()
                     .eq(Teacher::getEmpNo, achievement.getEmpNo()));
             if (teacher == null || !Objects.equals(teacher.getDept(), operator.getDept())) {
-                throw new IllegalArgumentException("只能审核本部门教师的成果");
+                throw new ForbiddenException("只能审核本部门教师的成果");
             }
         }
         // 4. 通过审核
@@ -211,7 +213,7 @@ public class AchievementServiceImpl implements AchievementService {
             Teacher teacher = teacherMapper.selectOne(new LambdaQueryWrapper<Teacher>()
                     .eq(Teacher::getEmpNo, achievement.getEmpNo()));
             if (teacher == null || !Objects.equals(teacher.getDept(), operator.getDept())) {
-                throw new IllegalArgumentException("只能驳回本部门教师的成果");
+                throw new ForbiddenException("只能驳回本部门教师的成果");
             }
         }
         // 4. 记录驳回原因，教师修改后重新提交会回到待审核并清空原因
@@ -304,7 +306,7 @@ public class AchievementServiceImpl implements AchievementService {
         User operator = userMapper.selectOne(new LambdaQueryWrapper<User>()
                 .eq(User::getUserId, operatorId.trim()));
         if (operator == null || "teacher".equals(operator.getRole())) {
-            throw new IllegalArgumentException("仅校级或部门管理者可查看审核列表");
+            throw new ForbiddenException("仅校级或部门管理者可查看审核列表");
         }
         return operator;
     }
@@ -333,12 +335,12 @@ public class AchievementServiceImpl implements AchievementService {
         }
         if ("dept".equals(operator.getRole())) {
             if (!Objects.equals(teacher.getDept(), operator.getDept())) {
-                throw new IllegalArgumentException("无权查看其他部门教师的资料");
+                throw new ForbiddenException("无权查看其他部门教师的资料");
             }
             return;
         }
         if (!Objects.equals(operator.getEmpNo(), targetEmpNo)) {
-            throw new IllegalArgumentException("只能查看本人的资料");
+            throw new ForbiddenException("只能查看本人的资料");
         }
     }
 
@@ -354,7 +356,7 @@ public class AchievementServiceImpl implements AchievementService {
             throw new IllegalArgumentException("成果不存在，可能已被删除");
         }
         if (!Objects.equals(old.getEmpNo(), empNo.trim())) {
-            throw new IllegalArgumentException("只能操作本人填报的成果");
+            throw new ForbiddenException("只能操作本人填报的成果");
         }
         return old;
     }

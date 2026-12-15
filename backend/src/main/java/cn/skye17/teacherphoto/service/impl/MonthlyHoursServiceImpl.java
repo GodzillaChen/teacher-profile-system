@@ -5,6 +5,8 @@
 // 权限：校级导入全校；部门管理者仅限本部门教师；教师不可导入
 package cn.skye17.teacherphoto.service.impl;
 
+import cn.skye17.teacherphoto.common.ForbiddenException;
+
 import cn.skye17.teacherphoto.dto.MonthlyHoursDTO;
 import cn.skye17.teacherphoto.entity.MonthlyHours;
 import cn.skye17.teacherphoto.entity.Teacher;
@@ -110,8 +112,8 @@ public class MonthlyHoursServiceImpl implements MonthlyHoursService {
         // 权限：仅校级 / 部门管理者可导入
         User operator = operatorId == null || operatorId.isBlank() ? null
                 : userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getUserId, operatorId.trim()));
-        if (operator == null || "teacher".equals(operator.getRole())) {
-            throw new IllegalArgumentException("仅校级或部门管理者可导入课时");
+        if (operator == null || (!"admin".equals(operator.getRole()) && !"dept".equals(operator.getRole()))) {
+            throw new ForbiddenException("仅校级或部门管理者可导入课时");
         }
         int y = year == null || year <= 0 ? LocalDate.now().getYear() : year;
 

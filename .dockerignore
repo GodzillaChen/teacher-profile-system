@@ -1,0 +1,7 @@
+node_modules
+dist
+.git
+backups
+backend/target/*
+!backend/target/*.jar
+*.tar.gz

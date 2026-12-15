@@ -8,6 +8,7 @@ import cn.skye17.teacherphoto.entity.Teacher;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.Map;
 
 public interface TeacherService {
@@ -69,4 +70,12 @@ public interface TeacherService {
 
     /** 生成教师导入模板（.xlsx） */
     byte[] buildImportTemplate();
+
+    /**
+     * 按工号集合批量查询教师（画像弹窗批量查看时用）。
+     * 不校验权限——Controller 层负责调用 AccessGuard 过滤越权工号。
+     * @param empNos 工号集合，不可为空
+     * @return 匹配的教师列表（顺序与 empNos 中的命中顺序可能不同，按 id 升序返回）
+     */
+    List<Teacher> listByEmpNos(List<String> empNos);
 }

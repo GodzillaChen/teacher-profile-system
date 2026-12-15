@@ -121,6 +121,8 @@ public class ScoreServiceImpl implements ScoreService {
     public void updateManual(Long id, BigDecimal score) {
         BigDecimal value = requireScore(score);
         Score old = requireManual(id);
+        // 权限：手工分同样受数据范围约束，避免教师直接调接口篡改他人评分
+        accessGuard.assertCanManageTeacher(old.getEmpNo());
         old.setScore(value);
         scoreMapper.updateById(old);
     }
@@ -129,6 +131,8 @@ public class ScoreServiceImpl implements ScoreService {
     @CacheEvict(cacheNames = {"score", "deptStats"}, allEntries = true)
     public void deleteManual(Long id) {
         Score old = requireManual(id);
+        // 权限：删除（回到规则分）同样按数据范围校验
+        accessGuard.assertCanManageTeacher(old.getEmpNo());
         // 不是物理删除：把标记恢复为规则计算，并立即用当前业务数据重算该维度，
         // 这样即使后续查询指定了历史周期，看到的也是"回到规则"的分数而不是残留手工分
         Teacher teacher = teacherMapper.selectOne(

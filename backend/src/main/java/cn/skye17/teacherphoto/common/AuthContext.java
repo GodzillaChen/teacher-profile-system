@@ -37,7 +37,7 @@ public final class AuthContext {
     public static String requireEmpNo() {
         String empNo = getEmpNo();
         if (empNo == null || empNo.isBlank()) {
-            throw new IllegalArgumentException("当前账号未关联教师档案，无法执行该操作");
+            throw new ForbiddenException("当前账号未关联教师档案，无法执行该操作");
         }
         return empNo;
     }

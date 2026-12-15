@@ -1,0 +1,108 @@
+/* ============================================================
+   设计令牌（Design Tokens）
+   视觉基调：沿用重构前那一版——浅灰页面底、白色圆角卡片、
+   深蓝 #003366 主色、橙黄 #FFB800 强调、无衬线中文字体。
+   变量名保持不变，页面与组件无需改动即可整体换肤。
+   动效令牌本轮重构：把所有硬编码时长与缓动抽成语义变量，
+   统一三条曲线（入场 / 出场 / 持续）与三档时长（快 / 标准 / 慢）。
+   ============================================================ */
+:root {
+    /* ---------- 页面与卡片 ---------- */
+    --paper: #f5f7fa;
+    --paper-deep: #eef1f6;
+    --surface: #ffffff;
+    --surface-tint: #f5f7fa;
+    --ink: #1d2129;
+    --ink-2: #4e5969;
+    --ink-3: #86909c;
+    --ink-4: #a9aeb8;
+
+    /* ---------- 主色与强调 ---------- */
+    --navy: #003366;
+    --navy-2: #1a4d80;
+    --navy-soft: #eef3f9;
+    --brass: #ffb800;
+    --brass-2: #e0a200;
+    --brass-soft: #fff8e6;
+
+    /* ---------- 语义色 ---------- */
+    --ok: #00b42a;
+    --ok-soft: #e9f9ee;
+    --warn: #ff7a45;
+    --warn-soft: #fff1ea;
+    --danger: #f53f3f;
+    --danger-soft: #feecec;
+    --info: #1a4d80;
+    --info-soft: #eaf1f8;
+
+    /* ---------- 线条 ---------- */
+    --rule: #e5e6eb;
+    --rule-soft: #eff0f3;
+    --rule-strong: #c9cdd4;
+
+    /* ---------- 字体 ---------- */
+    --font-display: 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+    --font-body: 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+    --font-mono: 'Cascadia Mono', 'Consolas', 'SFMono-Regular', monospace;
+
+    /* ---------- 字号 ---------- */
+    --text-display: 20px;
+    --text-h1: 18px;
+    --text-h2: 15px;
+    --text-body: 14px;
+    --text-sm: 14px;
+    --text-xs: 12px;
+    --text-micro: 11px;
+
+    /* ---------- 间距与圆角 ---------- */
+    --gap-1: 4px;
+    --gap-2: 8px;
+    --gap-3: 12px;
+    --gap-4: 16px;
+    --gap-5: 24px;
+    --gap-6: 32px;
+    --gap-7: 48px;
+    --radius-sm: 4px;
+    --radius: 6px;
+    --radius-lg: 8px;
+
+    /* ---------- 阴影（卡片默认无阴影，悬停时轻微上浮） ---------- */
+    --shadow-1: 0 1px 2px rgba(29, 33, 41, .04);
+    --shadow-2: 0 8px 20px rgba(26, 35, 126, .08);
+    --shadow-3: 0 12px 32px rgba(29, 33, 41, .14);
+
+    /* ============================================================
+       动效令牌（统一全站所有动画的时长与曲线）
+       设计原则：
+         - 入场（reveal / enter / mount）用 decelerate 曲线：先快后慢，
+           元素刚出现时爽利，落稳时有"缓冲感"，不生硬
+         - 出场（leave / dismiss）用 accelerate 曲线：先慢后快，
+           离开时干脆，不给"拖泥带水"的感觉
+         - 持续（hover / progress / chart）用 standard 曲线，
+           兼顾灵敏度与平稳度
+         - 时长分三档：快 120ms（出场、微交互）/ 标准 180ms / 慢 280ms
+           （入场、进度条、复杂 reveal）
+       ============================================================ */
+
+    /* 曲线 */
+    --ease-enter: cubic-bezier(.22, .8, .3, 1);       /* 入场：先快后慢 */
+    --ease-leave: cubic-bezier(.4, 0, 1, .2);        /* 出场：先慢后快 */
+    --ease-standard: cubic-bezier(.22, .61, .36, 1); /* 持续：悬停 / 进度条 */
+
+    /* 时长 */
+    --dur-fast: 120ms;     /* 出场、微交互（按钮按下、切 tab） */
+    --dur: 180ms;          /* 标准过渡（hover、输入框聚焦、弹层） */
+    --dur-slow: 280ms;     /* 入场、进度条、复杂 reveal */
+    --dur-reveal-gap: 50ms; /* 兄弟元素入场之间的错峰间隔 */
+
+    /* 旧别名：历史代码大量引用 --ease / --ease-out / --dur-slow */
+    /* 保留兼容，指向新语义变量 */
+    --ease: var(--ease-standard);
+    --ease-out: var(--ease-enter);
+    --dur-long: var(--dur-slow);
+
+    /* ---------- 布局尺度 ---------- */
+    --rail-width: 224px;
+    --topbar-height: 56px;
+    --content-max: 1480px;
+}

@@ -5,6 +5,7 @@
 package cn.skye17.teacherphoto.support;
 
 import cn.skye17.teacherphoto.common.AuthContext;
+import cn.skye17.teacherphoto.common.ForbiddenException;
 import cn.skye17.teacherphoto.entity.Teacher;
 import cn.skye17.teacherphoto.entity.User;
 import cn.skye17.teacherphoto.mapper.TeacherMapper;
@@ -33,16 +34,16 @@ public class AccessGuard {
     public User assertAdmin() {
         User user = current();
         if (!"admin".equals(user.getRole())) {
-            throw new IllegalArgumentException("仅校级管理员可执行该操作");
+            throw new ForbiddenException("仅校级管理员可执行该操作");
         }
         return user;
     }
 
-    /** 校级或部门管理者（管理端接口） */
+    /** 校级或部门管理者（管理端接口）：白名单放行，角色异常一律拒绝 */
     public User assertManager() {
         User user = current();
-        if ("teacher".equals(user.getRole())) {
-            throw new IllegalArgumentException("仅校级或部门管理者可执行该操作");
+        if (!"admin".equals(user.getRole()) && !"dept".equals(user.getRole())) {
+            throw new ForbiddenException("仅校级或部门管理者可执行该操作");
         }
         return user;
     }
@@ -59,12 +60,12 @@ public class AccessGuard {
         Teacher teacher = requireTeacher(empNo);
         if ("dept".equals(user.getRole())) {
             if (!Objects.equals(teacher.getDept(), user.getDept())) {
-                throw new IllegalArgumentException("无权查看其他部门教师的数据");
+                throw new ForbiddenException("无权查看其他部门教师的数据");
             }
             return;
         }
         if (!Objects.equals(user.getEmpNo(), empNo.trim())) {
-            throw new IllegalArgumentException("只能查看本人的数据");
+            throw new ForbiddenException("只能查看本人的数据");
         }
     }
 
@@ -79,7 +80,7 @@ public class AccessGuard {
         }
         Teacher teacher = requireTeacher(empNo);
         if (!Objects.equals(teacher.getDept(), user.getDept())) {
-            throw new IllegalArgumentException("只能维护本部门教师的数据");
+            throw new ForbiddenException("只能维护本部门教师的数据");
         }
     }
 
@@ -87,7 +88,7 @@ public class AccessGuard {
     public void assertCanViewDept(String dept) {
         User user = assertManager();
         if ("dept".equals(user.getRole()) && !Objects.equals(dept, user.getDept())) {
-            throw new IllegalArgumentException("只能查看本部门数据");
+            throw new ForbiddenException("只能查看本部门数据");
         }
     }
 

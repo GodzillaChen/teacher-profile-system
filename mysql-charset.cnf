@@ -1,0 +1,9 @@
+# 固定 MySQL 客户端与服务端字符集
+# 背景：docker-entrypoint 初始化时用 mysql 客户端执行 sql/ 下的脚本，
+# 客户端若按 latin1 解析 UTF-8 文件，中文会被算成多倍字符长度，
+# 触发 "Data too long for column 'post_category'" 之类的误报。
+[client]
+default-character-set=utf8mb4
+
+[mysql]
+default-character-set=utf8mb4
