@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -28,10 +29,12 @@ public class DimensionServiceImpl implements DimensionService {
     @Cacheable(cacheNames = "dimension", key = "'all'")
     public List<String> listNames() {
         // 按 sort 升序取出后只保留名称列——前端只关心名字数组，顺序即雷达图/表格的展示顺序
-        return dimensionMapper.selectList(
+        // 这里必须是 ArrayList：toList() 返回的不可变 List 是 final 类型，
+        // Redis JSON 的 default typing 不会写入类型信息，反序列化时会报 "no such class found"
+        List<String> names = new ArrayList<>();
+        dimensionMapper.selectList(
                         new LambdaQueryWrapper<Dimension>().orderByAsc(Dimension::getSort))
-                .stream()
-                .map(Dimension::getName)
-                .toList();
+                .forEach(d -> names.add(d.getName()));
+        return names;
     }
 }

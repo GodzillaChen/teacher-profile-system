@@ -1,6 +1,8 @@
 -- @author skye17
 -- 每月课时表：一位教师每自然月一条，年度累计用于课时预警
 -- 预警规则：专任教师年度累计 < 200 课时；兼课教师 < 60 课时
+USE teacher_photo;
+
 CREATE TABLE IF NOT EXISTS t_monthly_hours (
     id          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
     emp_no      VARCHAR(20)  NOT NULL COMMENT '教师工号',

@@ -25,6 +25,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -39,7 +40,8 @@ public class DeptServiceImpl implements DeptService {
     @Override
     @Cacheable(cacheNames = "dept", key = "'names'")
     public List<String> listNames() {
-        return listAll().stream().map(Dept::getName).toList();
+        // 用 ArrayList 承载：不可变 List 是 final 类型，Redis default typing 不会写入类型信息
+        return new ArrayList<>(listAll().stream().map(Dept::getName).toList());
     }
 
     @Override
