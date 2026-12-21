@@ -105,4 +105,77 @@
     --rail-width: 224px;
     --topbar-height: 56px;
     --content-max: 1480px;
+    --page-pad: 24px;
+    --icon-size: 18px;
+    --card-pad: 20px;
+    --stat-pad: 18px 20px;
+    --stat-value-size: 30px;
+}
+
+/* ============================================================
+   显示器适配：按视口宽度逐级放大内容区、侧栏与图标
+   - 1366 / 1440：保持 224px 侧栏与 1480px 内容上限
+   - 1600 / 1920：加宽留白与内容区，图标略放大
+   - 2400+：大屏（2K / 4K 缩放后）同步放大字号与卡片留白
+   注意：媒体查询写在 :root 之后，覆盖上面的默认值
+   ============================================================ */
+@media (min-width: 1600px) {
+    :root {
+        --rail-width: 236px;
+        --content-max: 1600px;
+        --page-pad: 28px;
+        --card-pad: 22px;
+    }
+}
+
+@media (min-width: 1920px) {
+    :root {
+        --rail-width: 248px;
+        --topbar-height: 60px;
+        --content-max: 1720px;
+        --page-pad: 32px;
+        --icon-size: 20px;
+        --card-pad: 24px;
+        --stat-pad: 22px 24px;
+        --stat-value-size: 34px;
+    }
+}
+
+@media (min-width: 2400px) {
+    :root {
+        --rail-width: 264px;
+        --content-max: 1880px;
+        --page-pad: 36px;
+        --icon-size: 22px;
+        --card-pad: 26px;
+        --stat-pad: 24px 28px;
+        --stat-value-size: 38px;
+        --text-display: 22px;
+        --text-h1: 20px;
+        --text-h2: 16px;
+        --text-body: 15px;
+        --text-sm: 15px;
+        --text-xs: 13px;
+        --text-micro: 12px;
+    }
+}
+
+@media (min-width: 3000px) {
+    :root {
+        --rail-width: 280px;
+        --topbar-height: 64px;
+        --content-max: 2080px;
+        --page-pad: 40px;
+        --icon-size: 24px;
+        --card-pad: 28px;
+        --stat-pad: 26px 32px;
+        --stat-value-size: 42px;
+        --text-display: 26px;
+        --text-h1: 22px;
+        --text-h2: 18px;
+        --text-body: 16px;
+        --text-sm: 16px;
+        --text-xs: 14px;
+        --text-micro: 13px;
+    }
 }
