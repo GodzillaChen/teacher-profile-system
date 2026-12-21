@@ -20,6 +20,12 @@ body,
     height: 100%;
 }
 
+html {
+    /* 不同 DPI / 系统缩放下手动调整字号时不放大页面布局 */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
 body {
     margin: 0;
     font-family: var(--font-body);
@@ -163,7 +169,7 @@ a {
     align-items: center;
     justify-content: space-between;
     gap: var(--gap-3);
-    padding: 16px 20px;
+    padding: 16px var(--card-pad);
     border-bottom: 1px solid var(--rule-soft);
 }
 
@@ -182,11 +188,11 @@ a {
 }
 
 .card__body {
-    padding: 20px;
+    padding: var(--card-pad);
 }
 
 .card__foot {
-    padding: 12px 20px;
+    padding: 12px var(--card-pad);
     border-top: 1px solid var(--rule-soft);
     background: var(--surface-tint);
 }
@@ -659,7 +665,7 @@ a {
 
 .stat {
     position: relative;
-    padding: 18px 20px;
+    padding: var(--stat-pad);
     background: var(--surface);
     border: 1px solid var(--rule);
     border-radius: var(--radius-lg);
@@ -683,7 +689,7 @@ a {
 
 .stat__value {
     margin-top: 8px;
-    font-size: 30px;
+    font-size: var(--stat-value-size);
     line-height: 1.1;
     font-weight: 700;
     color: var(--navy);
@@ -1230,6 +1236,59 @@ a {
     color: var(--navy);
     font-family: var(--font-mono);
     font-size: 15px;
+}
+
+/* ============================================================
+   图表容器：高度由页面传入的 --chart-height 决定，
+   再按视口宽度等比微调，避免 4K 下图表显得过扁、小屏下占满首屏
+   ============================================================ */
+.vchart {
+    position: relative;
+    width: 100%;
+    height: var(--chart-height, 300px);
+}
+
+@media (max-width: 720px) {
+    .vchart {
+        height: calc(var(--chart-height, 300px) * .85);
+    }
+}
+
+@media (min-width: 1920px) {
+    .vchart {
+        height: calc(var(--chart-height, 300px) * 1.1);
+    }
+}
+
+@media (min-width: 2400px) {
+    .vchart {
+        height: calc(var(--chart-height, 300px) * 1.2);
+    }
+}
+
+/* ============================================================
+   大屏微调：表格与页面头随内容区一起放大，避免大片空白
+   ============================================================ */
+@media (min-width: 1920px) {
+    .data-table thead th,
+    .data-table tbody td {
+        padding: 14px var(--card-pad);
+    }
+
+    .page-head {
+        margin-bottom: 28px;
+    }
+}
+
+@media (min-width: 2400px) {
+    .data-table thead th,
+    .data-table tbody td {
+        padding: 16px var(--card-pad);
+    }
+
+    .pager {
+        padding: 16px var(--card-pad);
+    }
 }
 
 /* ============================================================

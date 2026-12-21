@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import { adminSettings } from '@/config/navigation'
 import ChangePwdModal from '@/components/domain/ChangePwdModal.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 
 const emit = defineEmits(['toggle-rail'])
 
@@ -144,7 +145,12 @@ function openPwd() {
               :class="{ 'is-active': route.path === item.to }"
               @click="settingsOpen = false"
             >
-              <span class="popover__icon">{{ item.icon }}</span>
+              <span class="popover__icon">
+                <AppIcon
+                  :name="item.icon"
+                  :size="16"
+                />
+              </span>
               <span class="popover__text">
                 <span class="popover__name">{{ item.name }}</span>
                 <span class="popover__desc">{{ item.desc }}</span>
@@ -236,10 +242,12 @@ function openPwd() {
 }
 
 .topbar__brand {
-    font-size: 17px;
+    font-size: calc(var(--text-h1) - 1px);
     font-weight: 700;
     color: var(--navy);
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .topbar__sep {
@@ -356,6 +364,10 @@ function openPwd() {
 }
 
 .topbar__name {
+    max-width: 9em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: var(--text-sm);
     color: var(--ink);
 }
@@ -372,6 +384,7 @@ function openPwd() {
     position: absolute;
     right: 0;
     top: calc(100% + 8px);
+    max-width: calc(100vw - 24px);
     padding: 6px;
     background: var(--surface);
     border: 1px solid var(--rule-soft);
@@ -446,6 +459,22 @@ function openPwd() {
     color: var(--ink-4);
 }
 
+/* 中等宽度：面包屑只保留当前页标题，顶栏不换行 */
+@media (max-width: 1180px) {
+
+    .topbar__group,
+    .topbar__slash {
+        display: none;
+    }
+}
+
+@media (max-width: 1024px) {
+    .topbar__brand,
+    .topbar__sep {
+        display: none;
+    }
+}
+
 @media (max-width: 900px) {
     .topbar {
         padding: 0 14px;
@@ -454,12 +483,16 @@ function openPwd() {
     .topbar__burger {
         display: inline-flex;
     }
+}
 
-    .topbar__group,
-    .topbar__slash,
-    .topbar__brand,
-    .topbar__sep {
-        display: none;
+@media (max-width: 720px) {
+    .topbar {
+        gap: 8px;
+        padding: 0 10px;
+    }
+
+    .topbar__crumb {
+        font-size: var(--text-xs);
     }
 
     .topbar__who {
@@ -467,6 +500,16 @@ function openPwd() {
     }
 
     .topbar__btn span {
+        display: none;
+    }
+
+    .topbar__btn {
+        width: 34px;
+        justify-content: center;
+        padding: 0;
+    }
+
+    .topbar__divider {
         display: none;
     }
 }

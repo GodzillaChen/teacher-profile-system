@@ -8,7 +8,7 @@
 // 不能把 loading 的 v-if 和 ECharts 的挂载点放在同一个元素里——
 // ECharts 会往挂载点里 append 自己的 div/canvas，Vue 再 patch 这个元素的
 // v-if 兄弟节点时会拿到失效的锚点，报 "insertBefore of null"。
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { loadECharts } from '@/utils/echarts'
 
 const props = defineProps({
@@ -19,6 +19,7 @@ const props = defineProps({
 const el = ref(null)
 const loading = ref(false)
 let chart = null
+let observer = null
 
 function resize() {
     if (chart) chart.resize()
@@ -38,6 +39,12 @@ onMounted(async () => {
         chart = echarts.init(el.value)
         apply(props.option)
         window.addEventListener('resize', resize)
+        // 侧栏收起、窗口分屏等只改变容器宽度时不会触发 window.resize，
+        // 这里监听容器本身，保证任何分辨率下图表都铺满卡片
+        if (typeof ResizeObserver !== 'undefined') {
+            observer = new ResizeObserver(resize)
+            observer.observe(el.value)
+        }
     } finally {
         loading.value = false
     }
@@ -45,8 +52,15 @@ onMounted(async () => {
 
 watch(() => props.option, apply, { deep: true })
 
+// KeepAlive 页面切回来时容器尺寸可能已变化
+onActivated(resize)
+
 onBeforeUnmount(() => {
     window.removeEventListener('resize', resize)
+    if (observer) {
+        observer.disconnect()
+        observer = null
+    }
     if (chart) {
         chart.dispose()
         chart = null
@@ -57,7 +71,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     class="vchart"
-    :style="{ height, position: 'relative' }"
+    :style="{ '--chart-height': height }"
   >
     <div
       v-if="loading"

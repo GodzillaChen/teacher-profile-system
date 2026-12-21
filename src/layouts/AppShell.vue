@@ -53,20 +53,26 @@ const keepInclude = computed(() => KEEP_ALIVE)
 .app-shell {
     display: flex;
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
 }
 
 .app-shell__main {
     flex: 1;
     min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
 }
 
 .app-shell__content {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
-    padding: 24px;
+    /* 固定滚动条槽位，切换长短页面时内容不会左右跳 */
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+    padding: var(--page-pad);
 }
 
 .app-shell__inner {
@@ -77,6 +83,12 @@ const keepInclude = computed(() => KEEP_ALIVE)
 @media (max-width: 900px) {
     .app-shell__content {
         padding: 20px 16px 40px;
+    }
+}
+
+@media (max-width: 720px) {
+    .app-shell__content {
+        padding: 16px 12px 32px;
     }
 }
 </style>
