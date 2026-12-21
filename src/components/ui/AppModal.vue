@@ -2,6 +2,7 @@
 // @author skye17
 // 弹窗外壳：负责遮罩、聚焦、Esc 关闭与滚动锁定，内容由页面提供
 import { onUnmounted, watch } from 'vue'
+import { lockScroll, unlockScroll } from '@/utils/scrollLock'
 
 const props = defineProps({
     open: Boolean,
@@ -20,13 +21,21 @@ function onKey(e) {
     if (e.key === 'Escape') close()
 }
 
+let scrollLocked = false
+
 function bind(active) {
     if (active) {
         document.addEventListener('keydown', onKey)
-        document.body.style.overflow = 'hidden'
+        if (!scrollLocked) {
+            scrollLocked = true
+            lockScroll()
+        }
     } else {
         document.removeEventListener('keydown', onKey)
-        document.body.style.overflow = ''
+        if (scrollLocked) {
+            scrollLocked = false
+            unlockScroll()
+        }
     }
 }
 

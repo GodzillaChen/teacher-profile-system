@@ -85,7 +85,11 @@ const eduFields = [
 ]
 
 function show(f, p) {
-    return f.format ? f.format(p) : ((p[f.key] || '-') + (p[f.key] ? (f.suffix || '') : ''))
+    if (f.format) return f.format(p)
+    const value = p[f.key]
+    // 0 是有效值（如从教年限、年龄），不能按空值处理
+    if (value === null || value === undefined || value === '') return '-'
+    return `${value}${f.suffix || ''}`
 }
 
 onMounted(load)

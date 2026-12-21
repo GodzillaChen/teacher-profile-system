@@ -309,7 +309,9 @@ async function submit() {
     color: #fff;
     font-size: 16px;
     font-weight: 500;
-    transition: all var(--dur) var(--ease-standard);
+    transition: background var(--dur) var(--ease-standard),
+        transform var(--dur) var(--ease-standard),
+        box-shadow var(--dur) var(--ease-standard);
 }
 
 .login__submit:hover:not(:disabled) {

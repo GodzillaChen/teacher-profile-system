@@ -111,7 +111,7 @@ function noteClass(kind) {
 </script>
 
 <template>
-  <div>
+  <div class="page-root">
     <PageHeader
       title="维度短板分析"
       :sub="`${deptName} · 部门共性短板诊断（基于本部门真实评分与全校平均对比）`"

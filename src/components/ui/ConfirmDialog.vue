@@ -1,11 +1,24 @@
 <script setup>
 // @author skye17
 // 确认对话框：Promise 化调用（ui.confirm(...)），替代原生 confirm
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, watch } from 'vue'
 import { useUiStore } from '@/stores/ui'
+import { lockScroll, unlockScroll } from '@/utils/scrollLock'
 
 const ui = useUiStore()
 const state = computed(() => ui.confirmState)
+
+// 确认框同样锁滚动；与 AppModal 叠加时由引用计数统一恢复
+let scrollLocked = false
+watch(state, value => {
+    if (value && !scrollLocked) {
+        scrollLocked = true
+        lockScroll()
+    } else if (!value && scrollLocked) {
+        scrollLocked = false
+        unlockScroll()
+    }
+})
 
 function onKey(e) {
     if (!state.value) return

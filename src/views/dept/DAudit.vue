@@ -18,7 +18,7 @@ const active = ref('achievement')
 </script>
 
 <template>
-  <div>
+  <div class="page-root">
     <PageHeader
       title="审核中心"
       sub="处理本部门教师提交的审核事项。通过后成果与学时即时计入教师画像与统计。"

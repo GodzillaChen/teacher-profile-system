@@ -112,7 +112,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div>
+  <div class="page-root">
     <PageHeader
       title="历史档案"
       :sub="`${scopeName}教师档案汇总 · 2025-2026 学年第二学期（每页 10 人）`"

@@ -20,6 +20,8 @@ watch(() => props.open, open => {
     if (!open) return
     file.value = null
     result.value = null
+    // 清空 input 的 value，关闭后再次选择同一个文件也能触发 change
+    if (input.value) input.value.value = ''
 })
 
 function close() {
@@ -29,6 +31,8 @@ function close() {
 function onFile(e) {
     file.value = e.target.files?.[0] || null
     result.value = null
+    // 读取后立即清空，允许再次选择同一个文件
+    e.target.value = ''
 }
 
 async function start() {

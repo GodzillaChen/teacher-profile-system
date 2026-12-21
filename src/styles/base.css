@@ -324,7 +324,9 @@ a {
     background: transparent;
     color: var(--ink-3);
     /* 与 btn 主按钮相同时长/曲线，全站交互控件一致 */
-    transition: all var(--dur) var(--ease-standard);
+    transition: background var(--dur) var(--ease-standard),
+        color var(--dur) var(--ease-standard),
+        border-color var(--dur) var(--ease-standard);
 }
 
 .btn-icon:hover {
@@ -538,7 +540,9 @@ a {
     font-size: var(--text-xs);
     font-family: var(--font-mono);
     /* 分页按钮与 btn-icon 同类，用 --dur 一致 */
-    transition: all var(--dur) var(--ease-standard);
+    transition: background var(--dur) var(--ease-standard),
+        color var(--dur) var(--ease-standard),
+        border-color var(--dur) var(--ease-standard);
 }
 
 .pager__btn:hover:not(:disabled) {
@@ -879,10 +883,7 @@ a {
     }
 }
 
-/* modal 入场 */
-.modal {
-    animation: modal-in var(--dur-slow) var(--ease-enter) both;
-}
+/* modal 入场动画统一在 .modal 规则里定义，此处不再重复声明 */
 
 /* ============================================================
    页面级自动入场：只要页面模板最外层是 .page-root，
@@ -912,8 +913,12 @@ a {
     animation-delay: 600ms;
 }
 
+/* 页面内已经有 .stagger 的容器不再重复入场，避免父子各动一次 */
+.page-root>.stagger>* {
+    animation: none;
+}
+
 /* 用户显式跳过的元素（表格、轮播等本身就有大量子项的容器） */
-.page-root>*:not(.reveal),
 .page-root>*.no-reveal,
 .page-root>.no-reveal,
 .page-root>.no-reveal * {
@@ -962,6 +967,16 @@ a {
     opacity: 0;
 }
 
+@media (hover: none) {
+
+    /* 触屏设备没有真正的 hover，取消上浮，避免点击后卡片停留在悬停态 */
+    .card:hover,
+    .stat:hover,
+    .btn--primary:hover:not(:disabled) {
+        transform: none;
+    }
+}
+
 /* 无障碍：跟随系统减少动效 */
 @media (prefers-reduced-motion: reduce) {
 
@@ -973,6 +988,12 @@ a {
         animation-delay: 0ms !important;
         transition-duration: .01ms !important;
         transition-delay: 0ms !important;
+    }
+
+    .card:hover,
+    .stat:hover,
+    .btn--primary:hover:not(:disabled) {
+        transform: none;
     }
 }
 
@@ -1137,7 +1158,9 @@ a {
     border-radius: var(--radius-sm);
     color: var(--ink-3);
     font-size: var(--text-xs);
-    transition: all var(--dur-fast) var(--ease-standard);
+    transition: background var(--dur-fast) var(--ease-standard),
+        color var(--dur-fast) var(--ease-standard),
+        box-shadow var(--dur-fast) var(--ease-standard);
 }
 
 .segment__item.is-active {
@@ -1478,6 +1501,21 @@ a {
     .app-shell__content {
         padding: 0 !important;
         overflow: visible !important;
+    }
+
+    /* 打印时取消 100vh + overflow:hidden，避免多页报表被裁成单页 */
+    .app-shell {
+        display: block;
+        height: auto;
+        overflow: visible;
+    }
+
+    .app-shell__main {
+        display: block;
+    }
+
+    .app-shell__inner {
+        max-width: none;
     }
 
     .card {

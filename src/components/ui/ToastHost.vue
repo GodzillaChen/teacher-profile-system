@@ -38,7 +38,7 @@ const styles = {
     align-items: center;
     gap: 10px;
     min-width: 240px;
-    max-width: 520px;
+    max-width: min(520px, calc(100vw - 24px));
     padding: 11px 16px;
     background: var(--surface);
     border: 1px solid var(--rule-soft);

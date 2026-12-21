@@ -13,6 +13,7 @@ const emit = defineEmits(['update:modelValue'])
     <button
       v-for="item in items"
       :key="item.key"
+      type="button"
       class="tab"
       :class="{ 'is-active': modelValue === item.key }"
       @click="emit('update:modelValue', item.key)"

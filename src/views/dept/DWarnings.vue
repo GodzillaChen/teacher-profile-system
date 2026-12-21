@@ -59,7 +59,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div>
+  <div class="page-root">
     <PageHeader
       title="预警人员清单"
       :sub="`${deptName} · 本部门预警教师（每页 10 人），等级依据维度得分与综合得分判定`"

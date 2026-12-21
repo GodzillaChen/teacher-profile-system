@@ -53,7 +53,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div>
+  <div class="page-root">
     <PageHeader
       title="报表导出"
       :sub="`${deptName} · 生成并打印本部门师资报表，打印对话框中可另存为 PDF`"

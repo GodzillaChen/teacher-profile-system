@@ -82,7 +82,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div>
+  <div class="page-root">
     <PageHeader
       title="教师画像查询"
       :sub="`${deptName} · 本部门青年教师画像（每页 10 人），可按姓名或工号检索`"

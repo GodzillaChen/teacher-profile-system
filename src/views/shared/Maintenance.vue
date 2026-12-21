@@ -366,7 +366,7 @@ onMounted(loadTeachers)
 </script>
 
 <template>
-  <div>
+  <div class="page-root">
     <PageHeader
       title="数据维护"
       :sub="scopeText"

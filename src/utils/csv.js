@@ -20,6 +20,9 @@ export function downloadCsv(filename, header, rows) {
     const a = document.createElement('a')
     a.href = url
     a.download = `${filename}.csv`
+    // 部分浏览器要求节点在文档中才触发下载；立即回收 URL 也可能中断下载
+    document.body.appendChild(a)
     a.click()
-    URL.revokeObjectURL(url)
+    a.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

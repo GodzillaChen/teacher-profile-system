@@ -19,7 +19,11 @@ export default [
                 teacher: { role: 'teacher', dept: '智能控制与应用' }
             }
 
-            const preset = roleMap[userId] || roleMap.teacher
+            // 演示账号带数字后缀（dept01 / teacher01），按前缀识别角色，
+            // 否则会全部落到教师角色，登录后菜单与预期不一致
+            const presetKey = ['admin', 'dept', 'teacher']
+                .find(k => new RegExp(`^${k}`, 'i').test(String(userId))) || 'teacher'
+            const preset = roleMap[presetKey]
             const user = {
                 userId,
                 name: `Mock ${userId}`,

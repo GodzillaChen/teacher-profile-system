@@ -180,12 +180,6 @@ const routes = [
             }
         ]
     },
-    {
-        path: '/error',
-        name: 'error',
-        component: () => import('@/views/errors/ErrorPage.vue'),
-        meta: { public: true, title: '出错了' }
-    },
     // 未知路径统一回到入口，由守卫按角色重新定位
     { path: '/:pathMatch(.*)*', redirect: '/' }
 ]

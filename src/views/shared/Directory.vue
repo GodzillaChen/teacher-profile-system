@@ -124,7 +124,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div>
+  <div class="page-root">
     <PageHeader
       v-if="!embedded"
       title="教师信息"

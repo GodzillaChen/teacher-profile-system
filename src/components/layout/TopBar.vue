@@ -1,7 +1,7 @@
 <script setup>
 // @author skye17
 // 顶栏：面包屑 + 设置入口（校级）+ 用户菜单
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
@@ -37,6 +37,9 @@ function onDocClick(e) {
 function onKey(e) {
     if (e.key === 'Escape') closeAll()
 }
+
+// 路由跳转后收起浮层，避免菜单停留在上一个页面
+watch(() => route.path, closeAll)
 
 onMounted(() => {
     document.addEventListener('click', onDocClick)
@@ -305,7 +308,9 @@ function openPwd() {
     background: transparent;
     color: var(--ink-2);
     font-size: var(--text-sm);
-    transition: all var(--dur-fast) var(--ease-standard);
+    transition: background var(--dur-fast) var(--ease-standard),
+        color var(--dur-fast) var(--ease-standard),
+        border-color var(--dur-fast) var(--ease-standard);
 }
 
 .topbar__btn:hover {
@@ -336,7 +341,8 @@ function openPwd() {
     border: 1px solid transparent;
     border-radius: var(--radius);
     background: transparent;
-    transition: all var(--dur-fast) var(--ease-standard);
+    transition: background var(--dur-fast) var(--ease-standard),
+        border-color var(--dur-fast) var(--ease-standard);
 }
 
 .topbar__user:hover {

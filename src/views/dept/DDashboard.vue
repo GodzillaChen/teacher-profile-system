@@ -139,7 +139,7 @@ function barClass(value) {
 </script>
 
 <template>
-  <div>
+  <div class="page-root">
     <PageHeader
       title="部门师资大盘"
       :sub="`${deptName} · 2025-2026 学年第二学期 · 统计口径：本部门青年教师五维评分、等级分布与预警判定，占比以全校教师数为分母`"
