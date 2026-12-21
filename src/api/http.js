@@ -15,7 +15,33 @@ export class ApiError extends Error {
     }
 }
 
-const http = axios.create({ timeout: 15000 })
+// 查询参数序列化：
+// 开发环境的 Vite 代理会把 %XX 再解码一层，中文部门名 / 姓名搜索会变成
+// 原始 UTF-8 字节，Tomcat 直接返回 400（外部预览访问时必现）。
+// 开发期统一多编码一层来抵消这次解码；生产构建保持标准单次编码。
+function encodeQueryValue(value) {
+    const once = encodeURIComponent(String(value))
+    return import.meta.env.DEV ? encodeURIComponent(once) : once
+}
+
+function serializeParams(params) {
+    const parts = []
+    Object.keys(params || {}).forEach(key => {
+        const value = params[key]
+        if (value === undefined || value === null) return
+        const list = Array.isArray(value) ? value : [value]
+        list.forEach(item => {
+            if (item === undefined || item === null) return
+            parts.push(`${encodeURIComponent(key)}=${encodeQueryValue(item)}`)
+        })
+    })
+    return parts.join('&')
+}
+
+const http = axios.create({
+    timeout: 15000,
+    paramsSerializer: { serialize: serializeParams }
+})
 
 // 请求：自动带上登录 token，页面不需要关心鉴权头
 http.interceptors.request.use(config => {
