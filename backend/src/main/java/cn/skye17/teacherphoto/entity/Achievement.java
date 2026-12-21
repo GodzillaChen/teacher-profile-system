@@ -51,6 +51,15 @@ public class Achievement {
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String auditRemark;
 
+    /** 最近一次审核人登录工号（历史数据为 NULL，前端显示「历史审核」） */
+    private String auditBy;
+
+    /** 最近一次审核人角色 hr/admin */
+    private String auditByRole;
+
+    /** 最近一次审核时间 */
+    private LocalDateTime auditTime;
+
     /** 创建时间（数据库默认值） */
     private LocalDateTime createTime;
 

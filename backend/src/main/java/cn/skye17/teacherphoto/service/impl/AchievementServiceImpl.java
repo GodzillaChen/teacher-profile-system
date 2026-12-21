@@ -1,7 +1,8 @@
 // @author skye17
 // 教科研成果业务层实现：
 //   教师：填报/修改/删除自己的成果（仅「待审核」可改删，已审核锁定），成果需附 PDF 资料
-//   管理端：部门管理者审本部门、校级审全校；状态流转 待审核 → 已审核
+//   审核：单级·人事终审（hr/admin 具备 achievement:audit，dept 无审核权）
+//        状态流转 待审核 → 已审核 / 已驳回，并在业务表与 t_audit_record 双写留痕
 // 写操作统一 @CacheEvict 清空 achievement 缓存，保证教师端查询立刻看到最新数据
 package cn.skye17.teacherphoto.service.impl;
 
@@ -15,8 +16,10 @@ import cn.skye17.teacherphoto.entity.User;
 import cn.skye17.teacherphoto.mapper.AchievementFileMapper;
 import cn.skye17.teacherphoto.mapper.AchievementMapper;
 import cn.skye17.teacherphoto.mapper.TeacherMapper;
-import cn.skye17.teacherphoto.mapper.UserMapper;
 import cn.skye17.teacherphoto.service.AchievementService;
+import cn.skye17.teacherphoto.support.AuditRecorder;
+import cn.skye17.teacherphoto.support.permission.Permission;
+import cn.skye17.teacherphoto.support.permission.PermissionGuard;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
@@ -27,6 +30,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,8 +46,9 @@ public class AchievementServiceImpl implements AchievementService {
     private final AchievementMapper achievementMapper;
     private final AchievementFileMapper achievementFileMapper;
     private final TeacherMapper teacherMapper;
-    private final UserMapper userMapper;
     private final UploadProperties uploadProperties;
+    private final PermissionGuard permissionGuard;
+    private final AuditRecorder auditRecorder;
 
     /** 三大类 */
     private static final Set<String> VALID_CATEGORIES = Set.of("教学成果", "科研成果", "教研成果");
@@ -60,8 +65,8 @@ public class AchievementServiceImpl implements AchievementService {
             throw new IllegalArgumentException("工号不能为空");
         }
         String targetEmpNo = empNo.trim();
-        // 权限隔离：校级全校 / 部门管理者本部门 / 教师仅本人
-        assertCanView(operatorId, targetEmpNo);
+        // 权限隔离：校级/人事全校 / 部门管理者本部门 / 教师仅本人
+        permissionGuard.assertTeacher(Permission.ACHIEVEMENT_READ, targetEmpNo);
         List<Achievement> list = achievementMapper.selectList(new LambdaQueryWrapper<Achievement>()
                 .eq(Achievement::getEmpNo, targetEmpNo)
                 .orderByDesc(Achievement::getId));
@@ -71,9 +76,8 @@ public class AchievementServiceImpl implements AchievementService {
 
     @Override
     public List<Achievement> listForManage(String operatorId, String dept, String status, String category) {
-        // 权限隔离：部门管理者强制按其所属部门查询，忽略前端传入的 dept，防止越权查看其他部门
-        User operator = requireManager(operatorId);
-        String targetDept = "dept".equals(operator.getRole()) ? operator.getDept() : blankToNull(dept);
+        // 权限隔离：部门管理者强制按其所属部门查询，忽略前端传入的 dept；校级/人事可全校或指定部门
+        String targetDept = permissionGuard.scopeDept(Permission.ACHIEVEMENT_READ, dept);
         // 管理端列表不缓存：审核/填报后必须立刻看到最新状态
         List<Achievement> list = achievementMapper.selectForManage(
                 targetDept, blankToNull(status), blankToNull(category));
@@ -158,16 +162,9 @@ public class AchievementServiceImpl implements AchievementService {
     @Override
     @CacheEvict(cacheNames = {"achievement", "score", "deptStats"}, allEntries = true)
     public void audit(Long id, String operatorId) {
-        // 1. 操作人必须是管理类账号
-        if (isBlank(operatorId)) {
-            throw new IllegalArgumentException("缺少操作人信息，请重新登录后再操作");
-        }
-        User operator = userMapper.selectOne(new LambdaQueryWrapper<User>()
-                .eq(User::getUserId, operatorId));
-        if (operator == null || "teacher".equals(operator.getRole())) {
-            throw new ForbiddenException("仅校级或部门管理者可审核");
-        }
-        // 2. 成果必须存在
+        // 1. 权限点校验：仅 hr / admin 具备 achievement:audit，部门管理者直接 403
+        User operator = permissionGuard.require(Permission.ACHIEVEMENT_AUDIT);
+        // 2. 成果必须存在且仍处于待审核
         Achievement achievement = achievementMapper.selectById(id);
         if (achievement == null) {
             throw new IllegalArgumentException("成果不存在，可能已被删除");
@@ -175,17 +172,14 @@ public class AchievementServiceImpl implements AchievementService {
         if (!"待审核".equals(achievement.getStatus())) {
             throw new IllegalArgumentException("该成果已审核，无需重复操作");
         }
-        // 3. 部门管理者只能审本部门：查成果所属教师当前部门与操作人部门比对
-        if ("dept".equals(operator.getRole())) {
-            Teacher teacher = teacherMapper.selectOne(new LambdaQueryWrapper<Teacher>()
-                    .eq(Teacher::getEmpNo, achievement.getEmpNo()));
-            if (teacher == null || !Objects.equals(teacher.getDept(), operator.getDept())) {
-                throw new ForbiddenException("只能审核本部门教师的成果");
-            }
-        }
-        // 4. 通过审核
+        // 3. 通过审核：业务表记「最近一次审核人」，流水表记完整留痕
         achievement.setStatus("已审核");
+        achievement.setAuditBy(operator.getUserId());
+        achievement.setAuditByRole(operator.getRole());
+        achievement.setAuditTime(LocalDateTime.now());
         achievementMapper.updateById(achievement);
+        auditRecorder.record(AuditRecorder.BIZ_ACHIEVEMENT, achievement.getId(), achievement.getEmpNo(),
+                AuditRecorder.ACTION_APPROVE, "待审核", "已审核", operator, null);
     }
 
     @Override
@@ -198,8 +192,8 @@ public class AchievementServiceImpl implements AchievementService {
         if (remark.length() > 200) {
             throw new IllegalArgumentException("驳回原因不能超过 200 字");
         }
-        // 1. 操作人必须是管理类账号
-        User operator = requireManager(operatorId);
+        // 1. 权限点校验：仅 hr / admin 具备 achievement:audit
+        User operator = permissionGuard.require(Permission.ACHIEVEMENT_AUDIT);
         // 2. 成果必须存在且仍处于待审核
         Achievement achievement = achievementMapper.selectById(id);
         if (achievement == null) {
@@ -208,18 +202,15 @@ public class AchievementServiceImpl implements AchievementService {
         if (!"待审核".equals(achievement.getStatus())) {
             throw new IllegalArgumentException("该成果不在待审核状态，无法驳回");
         }
-        // 3. 部门管理者只能驳回本部门教师的成果
-        if ("dept".equals(operator.getRole())) {
-            Teacher teacher = teacherMapper.selectOne(new LambdaQueryWrapper<Teacher>()
-                    .eq(Teacher::getEmpNo, achievement.getEmpNo()));
-            if (teacher == null || !Objects.equals(teacher.getDept(), operator.getDept())) {
-                throw new ForbiddenException("只能驳回本部门教师的成果");
-            }
-        }
-        // 4. 记录驳回原因，教师修改后重新提交会回到待审核并清空原因
+        // 3. 记录驳回原因，教师修改后重新提交会回到待审核并清空原因；流水保留本次驳回
         achievement.setStatus("已驳回");
         achievement.setAuditRemark(remark);
+        achievement.setAuditBy(operator.getUserId());
+        achievement.setAuditByRole(operator.getRole());
+        achievement.setAuditTime(LocalDateTime.now());
         achievementMapper.updateById(achievement);
+        auditRecorder.record(AuditRecorder.BIZ_ACHIEVEMENT, achievement.getId(), achievement.getEmpNo(),
+                AuditRecorder.ACTION_REJECT, "待审核", "已驳回", operator, remark);
     }
 
     /** 待审核 / 已驳回 允许教师修改或删除 */
@@ -236,7 +227,7 @@ public class AchievementServiceImpl implements AchievementService {
         if (achievement == null) {
             throw new IllegalArgumentException("成果不存在，可能已被删除");
         }
-        assertCanView(operatorId, achievement.getEmpNo());
+        permissionGuard.assertTeacher(Permission.ACHIEVEMENT_READ, achievement.getEmpNo());
         return achievementFileMapper.selectList(new LambdaQueryWrapper<AchievementFile>()
                 .eq(AchievementFile::getAchievementId, achievementId)
                 .orderByAsc(AchievementFile::getId));
@@ -294,54 +285,8 @@ public class AchievementServiceImpl implements AchievementService {
         if (achievement == null) {
             throw new IllegalArgumentException("成果不存在，可能已被删除");
         }
-        assertCanView(operatorId, achievement.getEmpNo());
+        permissionGuard.assertTeacher(Permission.ACHIEVEMENT_READ, achievement.getEmpNo());
         return file;
-    }
-
-    /** 管理端权限：操作人必须是校级或部门管理者 */
-    private User requireManager(String operatorId) {
-        if (isBlank(operatorId)) {
-            throw new IllegalArgumentException("缺少操作人信息，请重新登录后再操作");
-        }
-        User operator = userMapper.selectOne(new LambdaQueryWrapper<User>()
-                .eq(User::getUserId, operatorId.trim()));
-        if (operator == null || "teacher".equals(operator.getRole())) {
-            throw new ForbiddenException("仅校级或部门管理者可查看审核列表");
-        }
-        return operator;
-    }
-
-    /**
-     * 附件查看权限：校级全校；部门管理者限本部门；教师限本人
-     * @param operatorId 操作人登录工号
-     * @param targetEmpNo 资料所属教师工号
-     */
-    private void assertCanView(String operatorId, String targetEmpNo) {
-        if (isBlank(operatorId)) {
-            throw new IllegalArgumentException("缺少操作人信息，请重新登录后再操作");
-        }
-        User operator = userMapper.selectOne(new LambdaQueryWrapper<User>()
-                .eq(User::getUserId, operatorId.trim()));
-        if (operator == null) {
-            throw new IllegalArgumentException("操作人不存在，请重新登录");
-        }
-        if ("admin".equals(operator.getRole())) {
-            return;
-        }
-        Teacher teacher = teacherMapper.selectOne(new LambdaQueryWrapper<Teacher>()
-                .eq(Teacher::getEmpNo, targetEmpNo));
-        if (teacher == null) {
-            throw new IllegalArgumentException("教师档案不存在");
-        }
-        if ("dept".equals(operator.getRole())) {
-            if (!Objects.equals(teacher.getDept(), operator.getDept())) {
-                throw new ForbiddenException("无权查看其他部门教师的资料");
-            }
-            return;
-        }
-        if (!Objects.equals(operator.getEmpNo(), targetEmpNo)) {
-            throw new ForbiddenException("只能查看本人的资料");
-        }
     }
 
     // ===================== 内部工具方法 =====================

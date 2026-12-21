@@ -56,7 +56,7 @@ CREATE TABLE t_user (
     password    VARCHAR(64) NOT NULL                COMMENT '登录密码（教学演示为明文）',
     name        VARCHAR(50) NOT NULL                COMMENT '姓名',
     dept        VARCHAR(50) DEFAULT NULL            COMMENT '所属部门',
-    role        VARCHAR(10) NOT NULL DEFAULT 'teacher' COMMENT '角色 teacher/dept/admin',
+    role        VARCHAR(10) NOT NULL DEFAULT 'teacher' COMMENT '角色 teacher/dept/hr/admin',
     emp_no      VARCHAR(20) DEFAULT NULL            COMMENT '关联教师工号 t_teacher.emp_no（管理账号为 NULL）',
     status      TINYINT     NOT NULL DEFAULT 1      COMMENT '账号状态 1正常 0停用',
     create_time DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -207,10 +207,14 @@ CREATE TABLE t_achievement (
     achieve_date VARCHAR(16)  DEFAULT NULL COMMENT '获得时间（yyyy-MM）',
     status       VARCHAR(16)  NOT NULL DEFAULT '待审核' COMMENT '待审核/已审核/已驳回',
     audit_remark VARCHAR(200) DEFAULT NULL COMMENT '审核意见（驳回原因，重新提交后清空）',
+    audit_by     VARCHAR(20)  DEFAULT NULL COMMENT '最近一次审核人登录工号（历史数据为空）',
+    audit_by_role VARCHAR(10) DEFAULT NULL COMMENT '最近一次审核人角色 hr/admin（历史数据可为空）',
+    audit_time   DATETIME     DEFAULT NULL COMMENT '最近一次审核时间',
     create_time  DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '填报时间',
     update_time  DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     INDEX idx_achievement_emp (emp_no),
-    INDEX idx_achievement_status (status)
+    INDEX idx_achievement_status (status),
+    INDEX idx_achievement_status_audit (status, audit_time)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '教科研成果表';
 
 -- 17. 教科研成果附件表（PDF 资料，一个成果可多份）
@@ -237,11 +241,15 @@ CREATE TABLE t_edu_record (
     mode          VARCHAR(10)  NOT NULL COMMENT '学习方式：线上/线下',
     status        VARCHAR(10)  NOT NULL DEFAULT '待审核' COMMENT '审核状态：待审核/已审核/已驳回',
     audit_remark  VARCHAR(200) DEFAULT NULL COMMENT '审核意见（驳回原因，重新提交后清空）',
+    audit_by      VARCHAR(20)  DEFAULT NULL COMMENT '最近一次审核人登录工号（历史数据为空）',
+    audit_by_role VARCHAR(10)  DEFAULT NULL COMMENT '最近一次审核人角色 hr/admin（历史数据可为空）',
+    audit_time    DATETIME     DEFAULT NULL COMMENT '最近一次审核时间',
     create_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     update_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_emp_no (emp_no),
-    KEY idx_status (status)
+    KEY idx_status (status),
+    KEY idx_edu_status_audit (status, audit_time)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '继续教育上报记录';
 
 -- 19. 继续教育记录附件表（PDF 凭证）
@@ -277,7 +285,7 @@ CREATE TABLE t_operation_log (
     id          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
     user_id     VARCHAR(64)  DEFAULT NULL COMMENT '登录工号',
     user_name   VARCHAR(64)  DEFAULT NULL COMMENT '操作人姓名',
-    role        VARCHAR(20)  DEFAULT NULL COMMENT '角色：teacher/dept/admin',
+    role        VARCHAR(20)  DEFAULT NULL COMMENT '角色：teacher/dept/hr/admin',
     dept        VARCHAR(64)  DEFAULT NULL COMMENT '所属部门',
     method      VARCHAR(10)  NOT NULL COMMENT 'HTTP 方法',
     uri         VARCHAR(255) NOT NULL COMMENT '请求路径',
@@ -293,3 +301,26 @@ CREATE TABLE t_operation_log (
     KEY idx_op_time (create_time),
     KEY idx_op_action (action)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统操作日志';
+
+-- 22. 审核流水表（单级·人事终审的全量留痕）
+--     业务表只存"最近一次审核人"，驳回→重提→再驳回的完整历史在这里追溯
+DROP TABLE IF EXISTS t_audit_record;
+CREATE TABLE t_audit_record (
+    id           BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    biz_type     VARCHAR(16)  NOT NULL COMMENT '业务类型 achievement/edu_record',
+    biz_id       BIGINT       NOT NULL COMMENT '业务主键',
+    emp_no       VARCHAR(20)  NOT NULL COMMENT '数据所属教师工号（按人追溯用）',
+    action       VARCHAR(16)  NOT NULL COMMENT '动作 APPROVE/REJECT',
+    from_status  VARCHAR(16)  NOT NULL COMMENT '动作前状态',
+    to_status    VARCHAR(16)  NOT NULL COMMENT '动作后状态',
+    auditor_id   VARCHAR(20)  NOT NULL COMMENT '审核人工号',
+    auditor_name VARCHAR(50)  DEFAULT NULL COMMENT '审核人姓名（快照）',
+    auditor_role VARCHAR(10)  NOT NULL COMMENT '审核人角色 hr/admin（快照）',
+    auditor_dept VARCHAR(50)  DEFAULT NULL COMMENT '审核人当时部门（快照）',
+    remark       VARCHAR(200) DEFAULT NULL COMMENT '审核意见 / 驳回原因',
+    create_time  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '审核时间',
+    PRIMARY KEY (id),
+    KEY idx_biz (biz_type, biz_id),
+    KEY idx_emp (emp_no, create_time),
+    KEY idx_auditor (auditor_id, create_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='审核流水（单级审核全量留痕）';

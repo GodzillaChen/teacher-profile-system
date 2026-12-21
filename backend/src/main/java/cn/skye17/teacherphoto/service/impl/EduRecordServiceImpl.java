@@ -1,5 +1,6 @@
 // @author skye17
-// 继续教育记录业务实现：上报 → 待审核 →（部门管理者/校级）审核通过
+// 继续教育记录业务实现：上报 → 待审核 →（人事 hr / 校级 admin）审核通过或驳回
+// 审核权单级归人事（edu:audit），部门管理者不参与审核；审核结果双写留痕
 // PDF 校验规则与教科研成果一致：扩展名 + %PDF 魔数双重校验
 package cn.skye17.teacherphoto.service.impl;
 
@@ -13,8 +14,10 @@ import cn.skye17.teacherphoto.entity.User;
 import cn.skye17.teacherphoto.mapper.EduRecordFileMapper;
 import cn.skye17.teacherphoto.mapper.EduRecordMapper;
 import cn.skye17.teacherphoto.mapper.TeacherMapper;
-import cn.skye17.teacherphoto.mapper.UserMapper;
 import cn.skye17.teacherphoto.service.EduRecordService;
+import cn.skye17.teacherphoto.support.AuditRecorder;
+import cn.skye17.teacherphoto.support.permission.Permission;
+import cn.skye17.teacherphoto.support.permission.PermissionGuard;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
@@ -27,6 +30,7 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,8 +46,9 @@ public class EduRecordServiceImpl implements EduRecordService {
     private final EduRecordMapper eduRecordMapper;
     private final EduRecordFileMapper eduRecordFileMapper;
     private final TeacherMapper teacherMapper;
-    private final UserMapper userMapper;
     private final UploadProperties uploadProperties;
+    private final PermissionGuard permissionGuard;
+    private final AuditRecorder auditRecorder;
 
     /** 学时性质选项（与前端下拉一致） */
     private static final Set<String> HOUR_TYPES = Set.of("公共", "专业");
@@ -56,8 +61,8 @@ public class EduRecordServiceImpl implements EduRecordService {
             throw new IllegalArgumentException("工号不能为空");
         }
         String targetEmpNo = empNo.trim();
-        // 权限隔离：校级全校 / 部门管理者本部门 / 教师仅本人
-        assertCanView(operatorId, targetEmpNo);
+        // 权限隔离：校级/人事全校 / 部门管理者本部门 / 教师仅本人
+        permissionGuard.assertTeacher(Permission.EDU_READ, targetEmpNo);
         List<EduRecord> list = eduRecordMapper.selectList(new LambdaQueryWrapper<EduRecord>()
                 .eq(EduRecord::getEmpNo, targetEmpNo)
                 .orderByDesc(EduRecord::getId));
@@ -67,9 +72,8 @@ public class EduRecordServiceImpl implements EduRecordService {
 
     @Override
     public List<EduRecord> listForManage(String operatorId, String dept, String status) {
-        // 权限隔离：部门管理者强制按其所属部门查询，忽略前端传入的 dept，防止越权查看其他部门
-        User operator = requireManager(operatorId);
-        String targetDept = "dept".equals(operator.getRole()) ? operator.getDept() : blankToNull(dept);
+        // 权限隔离：部门管理者强制按其所属部门查询，忽略前端传入的 dept；校级/人事可全校或指定部门
+        String targetDept = permissionGuard.scopeDept(Permission.EDU_READ, dept);
         List<EduRecord> list = eduRecordMapper.selectForManage(targetDept, blankToNull(status));
         fillFileCount(list);
         return list;
@@ -145,14 +149,8 @@ public class EduRecordServiceImpl implements EduRecordService {
     @Override
     @CacheEvict(cacheNames = {"eduRecord", "training"}, allEntries = true)
     public void audit(Long id, String operatorId) {
-        if (isBlank(operatorId)) {
-            throw new IllegalArgumentException("缺少操作人信息，请重新登录后再操作");
-        }
-        User operator = userMapper.selectOne(new LambdaQueryWrapper<User>()
-                .eq(User::getUserId, operatorId));
-        if (operator == null || "teacher".equals(operator.getRole())) {
-            throw new ForbiddenException("仅校级或部门管理者可审核");
-        }
+        // 1. 权限点校验：仅 hr / admin 具备 edu:audit，部门管理者直接 403
+        User operator = permissionGuard.require(Permission.EDU_AUDIT);
         EduRecord record = eduRecordMapper.selectById(id);
         if (record == null) {
             throw new IllegalArgumentException("记录不存在，可能已被删除");
@@ -160,16 +158,14 @@ public class EduRecordServiceImpl implements EduRecordService {
         if (!"待审核".equals(record.getStatus())) {
             throw new IllegalArgumentException("该记录已审核，无需重复操作");
         }
-        // 部门管理者只能审本部门教师
-        if ("dept".equals(operator.getRole())) {
-            Teacher teacher = teacherMapper.selectOne(new LambdaQueryWrapper<Teacher>()
-                    .eq(Teacher::getEmpNo, record.getEmpNo()));
-            if (teacher == null || !Objects.equals(teacher.getDept(), operator.getDept())) {
-                throw new ForbiddenException("只能审核本部门教师的记录");
-            }
-        }
+        // 2. 通过审核：业务表记「最近一次审核人」，流水表记完整留痕
         record.setStatus("已审核");
+        record.setAuditBy(operator.getUserId());
+        record.setAuditByRole(operator.getRole());
+        record.setAuditTime(LocalDateTime.now());
         eduRecordMapper.updateById(record);
+        auditRecorder.record(AuditRecorder.BIZ_EDU_RECORD, record.getId(), record.getEmpNo(),
+                AuditRecorder.ACTION_APPROVE, "待审核", "已审核", operator, null);
     }
 
     @Override
@@ -182,7 +178,7 @@ public class EduRecordServiceImpl implements EduRecordService {
         if (remark.length() > 200) {
             throw new IllegalArgumentException("驳回原因不能超过 200 字");
         }
-        User operator = requireManager(operatorId);
+        User operator = permissionGuard.require(Permission.EDU_AUDIT);
         EduRecord record = eduRecordMapper.selectById(id);
         if (record == null) {
             throw new IllegalArgumentException("记录不存在，可能已被删除");
@@ -190,16 +186,14 @@ public class EduRecordServiceImpl implements EduRecordService {
         if (!"待审核".equals(record.getStatus())) {
             throw new IllegalArgumentException("该记录不在待审核状态，无法驳回");
         }
-        if ("dept".equals(operator.getRole())) {
-            Teacher teacher = teacherMapper.selectOne(new LambdaQueryWrapper<Teacher>()
-                    .eq(Teacher::getEmpNo, record.getEmpNo()));
-            if (teacher == null || !Objects.equals(teacher.getDept(), operator.getDept())) {
-                throw new ForbiddenException("只能驳回本部门教师的记录");
-            }
-        }
         record.setStatus("已驳回");
         record.setAuditRemark(remark);
+        record.setAuditBy(operator.getUserId());
+        record.setAuditByRole(operator.getRole());
+        record.setAuditTime(LocalDateTime.now());
         eduRecordMapper.updateById(record);
+        auditRecorder.record(AuditRecorder.BIZ_EDU_RECORD, record.getId(), record.getEmpNo(),
+                AuditRecorder.ACTION_REJECT, "待审核", "已驳回", operator, remark);
     }
 
     /** 待审核 / 已驳回 允许教师修改或删除 */
@@ -216,7 +210,7 @@ public class EduRecordServiceImpl implements EduRecordService {
         if (record == null) {
             throw new IllegalArgumentException("记录不存在，可能已被删除");
         }
-        assertCanView(operatorId, record.getEmpNo());
+        permissionGuard.assertTeacher(Permission.EDU_READ, record.getEmpNo());
         return eduRecordFileMapper.selectList(new LambdaQueryWrapper<EduRecordFile>()
                 .eq(EduRecordFile::getRecordId, recordId)
                 .orderByAsc(EduRecordFile::getId));
@@ -273,57 +267,11 @@ public class EduRecordServiceImpl implements EduRecordService {
         if (record == null) {
             throw new IllegalArgumentException("记录不存在，可能已被删除");
         }
-        assertCanView(operatorId, record.getEmpNo());
+        permissionGuard.assertTeacher(Permission.EDU_READ, record.getEmpNo());
         return file;
     }
 
     // ===================== 内部方法 =====================
-
-    /** 管理端权限：操作人必须是校级或部门管理者 */
-    private User requireManager(String operatorId) {
-        if (isBlank(operatorId)) {
-            throw new IllegalArgumentException("缺少操作人信息，请重新登录后再操作");
-        }
-        User operator = userMapper.selectOne(new LambdaQueryWrapper<User>()
-                .eq(User::getUserId, operatorId.trim()));
-        if (operator == null || "teacher".equals(operator.getRole())) {
-            throw new ForbiddenException("仅校级或部门管理者可查看审核列表");
-        }
-        return operator;
-    }
-
-    /**
-     * 附件查看权限：校级全校；部门管理者限本部门；教师限本人
-     * @param operatorId 操作人登录工号
-     * @param targetEmpNo 资料所属教师工号
-     */
-    private void assertCanView(String operatorId, String targetEmpNo) {
-        if (isBlank(operatorId)) {
-            throw new IllegalArgumentException("缺少操作人信息，请重新登录后再操作");
-        }
-        User operator = userMapper.selectOne(new LambdaQueryWrapper<User>()
-                .eq(User::getUserId, operatorId.trim()));
-        if (operator == null) {
-            throw new IllegalArgumentException("操作人不存在，请重新登录");
-        }
-        if ("admin".equals(operator.getRole())) {
-            return;
-        }
-        Teacher teacher = teacherMapper.selectOne(new LambdaQueryWrapper<Teacher>()
-                .eq(Teacher::getEmpNo, targetEmpNo));
-        if (teacher == null) {
-            throw new IllegalArgumentException("教师档案不存在");
-        }
-        if ("dept".equals(operator.getRole())) {
-            if (!Objects.equals(teacher.getDept(), operator.getDept())) {
-                throw new ForbiddenException("无权查看其他部门教师的资料");
-            }
-            return;
-        }
-        if (!Objects.equals(operator.getEmpNo(), targetEmpNo)) {
-            throw new ForbiddenException("只能查看本人的资料");
-        }
-    }
 
     /** 必填与选项校验 */
     private void validate(EduRecord r) {

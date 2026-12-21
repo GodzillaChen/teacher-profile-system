@@ -12,6 +12,9 @@ import cn.skye17.teacherphoto.entity.User;
 import cn.skye17.teacherphoto.mapper.TeacherMapper;
 import cn.skye17.teacherphoto.mapper.UserMapper;
 import cn.skye17.teacherphoto.service.TeacherService;
+import cn.skye17.teacherphoto.support.permission.Permission;
+import cn.skye17.teacherphoto.support.permission.PermissionGuard;
+import cn.skye17.teacherphoto.support.permission.Scope;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -47,6 +50,7 @@ public class TeacherServiceImpl implements TeacherService {
 
     private final TeacherMapper teacherMapper;
     private final UserMapper userMapper;
+    private final PermissionGuard permissionGuard;
 
     /**
      * 导入模板列顺序：与前端 ImportModal 的说明、Excel 模板保持严格一致。
@@ -145,18 +149,10 @@ public class TeacherServiceImpl implements TeacherService {
         if (db == null) {
             throw new IllegalArgumentException("教师不存在或已被删除");
         }
-        // 1.1 权限校验：校级可改任意教师；部门管理者只能改本部门；教师只能改本人
+        // 1.1 权限点校验：ALL 全校 / DEPT 本部门 / SELF 本人；hr 无 profile:write，直接 403
         //     教师本人在提交时强制还原岗位大类 / 教师类型，避免绕过前端直接调接口修改
-        User operator = requireOperator(operatorId);
-        String role = operator.getRole();
-        if ("dept".equals(role)) {
-            if (!Objects.equals(db.getDept(), operator.getDept())) {
-                throw new ForbiddenException("只能修改本部门教师的信息");
-            }
-        } else if (!"admin".equals(role)) {
-            if (!Objects.equals(operator.getEmpNo(), db.getEmpNo())) {
-                throw new ForbiddenException("只能修改本人的信息");
-            }
+        permissionGuard.assertTeacher(Permission.PROFILE_WRITE, db.getEmpNo());
+        if (permissionGuard.scopeOf(Permission.PROFILE_WRITE) == Scope.SELF) {
             teacher.setPostCategory(db.getPostCategory());
             teacher.setTeacherType(db.getTeacherType());
         }

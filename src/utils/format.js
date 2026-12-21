@@ -36,10 +36,20 @@ export function auditType(status) {
 }
 
 /** 角色英文标识 → 中文名 */
-export const roleNameMap = { teacher: '青年教师', dept: '部门管理者', admin: '校级管理者' }
+export const roleNameMap = { teacher: '青年教师', dept: '部门管理者', hr: '人事管理员', admin: '校级管理者' }
 
 export function roleName(role) {
     return roleNameMap[role] || role || '-'
+}
+
+/**
+ * 审核人展示：历史已审核记录没有留痕（改造前审核的），显示「历史审核（未留痕）」而不是空白
+ * 待审核/已驳回重新提交后，业务表保留"最近一次审核人"，仍按有值展示
+ */
+export function auditByText(row) {
+    if (!row) return '-'
+    if (!row.auditByRole) return row.status === '已审核' ? '历史审核（未留痕）' : '-'
+    return `${roleName(row.auditByRole)} · ${row.auditBy || '-'}`
 }
 
 /** 时间：后端 LocalDateTime 的 ISO 串 → 可读文本 */

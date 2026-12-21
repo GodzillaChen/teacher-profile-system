@@ -1,6 +1,7 @@
 // @author skye17
 // 路由表：所有页面按角色分区、懒加载
-// 权限：meta.roles 声明可访问角色，守卫统一拦截；未登录跳登录页并记录来源
+// 权限：meta.perm（权限点，优先）与 meta.roles（兼容期角色白名单）双读，守卫统一拦截
+//      未登录跳登录页并记录来源；审核中心只保留校级（兜底）与人事（唯一常规审核人）
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
@@ -93,12 +94,6 @@ const routes = [
                 meta: { roles: ['dept'], title: '报表导出', group: '部门概览' }
             },
             {
-                path: 'dept/audit',
-                name: 'dept-audit',
-                component: () => import('@/views/dept/DAudit.vue'),
-                meta: { roles: ['dept'], title: '审核中心', group: '审核与维护' }
-            },
-            {
                 path: 'dept/maintain',
                 name: 'dept-maintain',
                 component: () => import('@/views/shared/Maintenance.vue'),
@@ -115,6 +110,26 @@ const routes = [
                 name: 'dept-archive',
                 component: () => import('@/views/shared/Archive.vue'),
                 meta: { roles: ['dept'], title: '历史档案', group: '归档' }
+            },
+
+            // ---------- 人事端（单级审核唯一常规审核人） ----------
+            {
+                path: 'hr/dashboard',
+                name: 'hr-dashboard',
+                component: () => import('@/views/hr/HRDashboard.vue'),
+                meta: { roles: ['hr'], perm: 'dashboard:read', title: '师资总览', group: '看板' }
+            },
+            {
+                path: 'hr/audit',
+                name: 'hr-audit',
+                component: () => import('@/views/hr/HRAudit.vue'),
+                meta: { roles: ['hr'], perm: 'achievement:audit', title: '审核中心', group: '审核' }
+            },
+            {
+                path: 'hr/teachers',
+                name: 'hr-teachers',
+                component: () => import('@/views/hr/HRTeachers.vue'),
+                meta: { roles: ['hr'], perm: 'profile:read', title: '教师档案查询', group: '查询' }
             },
 
             // ---------- 校级端 ----------
@@ -215,6 +230,10 @@ router.beforeEach(to => {
     if (to.path === '/') return auth.homePath
 
     // 越权访问：静默回到自己角色的首页
+    // 先按权限点（meta.perm）判定，兼容期再叠加角色白名单（meta.roles）
+    const need = to.meta.perm
+    if (need && !auth.can(need)) return auth.homePath
+
     const allowed = to.meta.roles
     if (allowed && !allowed.includes(auth.role)) return auth.homePath
 

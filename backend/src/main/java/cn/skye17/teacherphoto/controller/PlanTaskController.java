@@ -11,7 +11,8 @@ import cn.skye17.teacherphoto.common.AuthContext;
 import cn.skye17.teacherphoto.common.Result;
 import cn.skye17.teacherphoto.entity.PlanTask;
 import cn.skye17.teacherphoto.service.PlanTaskService;
-import cn.skye17.teacherphoto.support.AccessGuard;
+import cn.skye17.teacherphoto.support.permission.Permission;
+import cn.skye17.teacherphoto.support.permission.PermissionGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,7 +31,7 @@ import java.util.List;
 public class PlanTaskController {
 
     private final PlanTaskService planTaskService;
-    private final AccessGuard accessGuard;
+    private final PermissionGuard permissionGuard;
 
     /**
      * 查询教师的计划任务
@@ -38,7 +39,8 @@ public class PlanTaskController {
      */
     @GetMapping("/emp-no/{empNo}")
     public Result<List<PlanTask>> list(@PathVariable String empNo) {
-        accessGuard.assertCanViewTeacher(empNo);
+        // 成长任务属部门培养职责：hr 的 plan:* 为 NONE，直接 403
+        permissionGuard.assertTeacher(Permission.PLAN_READ, empNo);
         return Result.ok(planTaskService.listByEmpNo(empNo));
     }
 

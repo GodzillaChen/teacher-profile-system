@@ -1,6 +1,8 @@
 <script setup>
 // @author skye17
-// 继续教育审核（部门端 / 校级共用）
+// 继续教育审核（人事端 / 校级兜底共用）
+// 权限来自后端下发的权限点：edu:read 决定范围（ALL 全校 / DEPT 本部门），
+// edu:audit 决定是否出现「通过 / 驳回」按钮（部门管理者没有该权限）
 // 通过后该条记录的学时自动计入教师继续教育学时统计
 import { computed, onMounted, ref, watch } from 'vue'
 import AppTag from '@/components/ui/AppTag.vue'
@@ -12,18 +14,18 @@ import RejectModal from '@/components/domain/RejectModal.vue'
 import { listEduRecords, auditEduRecord, rejectEduRecord, listEduFiles, eduFileDownloadUrl } from '@/api/eduRecord'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
-import { auditType } from '@/utils/format'
+import { auditType, auditByText, formatTime } from '@/utils/format'
 import { downloadCsv } from '@/utils/csv'
 
-const props = defineProps({
-    role: { type: String, required: true },
+defineProps({
     embedded: { type: Boolean, default: false }
 })
 
 const auth = useAuthStore()
 const ui = useUiStore()
 
-const isAdmin = computed(() => props.role === 'admin')
+const scopeAll = computed(() => auth.scopeOf('edu:read') === 'ALL')
+const canAudit = computed(() => auth.can('edu:audit'))
 const statusFilter = ref('')
 const list = ref([])
 const loading = ref(false)
@@ -40,7 +42,7 @@ async function load() {
     try {
         list.value = await listEduRecords({
             operatorId: auth.user?.userId,
-            dept: isAdmin.value ? undefined : auth.user?.dept,
+            dept: scopeAll.value ? undefined : auth.user?.dept,
             status: statusFilter.value
         })
     } catch (e) {
@@ -115,15 +117,15 @@ function exportCsv() {
         ui.warn('当前筛选下没有可导出的数据')
         return
     }
-    const header = isAdmin.value
+    const header = scopeAll.value
         ? ['工号', '教师', '部门', '学习内容', '平台/机构', '学时', '学时类型', '形式', '状态']
         : ['工号', '教师', '学习内容', '平台/机构', '学时', '学时类型', '形式', '状态']
     const rows = list.value.map(r => {
         const base = [r.empNo, r.teacherName, r.content, r.platform, r.hours, r.hourType, r.mode, r.status]
-        if (isAdmin.value) base.splice(2, 0, r.dept)
+        if (scopeAll.value) base.splice(2, 0, r.dept)
         return base
     })
-    downloadCsv(`${isAdmin.value ? '全校' : auth.user?.dept || '本部门'}继续教育记录`, header, rows)
+    downloadCsv(`${scopeAll.value ? '全校' : auth.user?.dept || '本部门'}继续教育记录`, header, rows)
 }
 </script>
 
@@ -176,7 +178,7 @@ function exportCsv() {
         <thead>
           <tr>
             <th>教师</th>
-            <th v-if="isAdmin">
+            <th v-if="scopeAll">
               部门
             </th>
             <th>学习内容</th>
@@ -184,6 +186,7 @@ function exportCsv() {
             <th>类型</th>
             <th>资料</th>
             <th>状态</th>
+            <th>审核人</th>
             <th style="text-align: right">
               操作
             </th>
@@ -202,7 +205,7 @@ function exportCsv() {
                 {{ row.empNo }}
               </div>
             </td>
-            <td v-if="isAdmin">
+            <td v-if="scopeAll">
               {{ row.dept || '-' }}
             </td>
             <td>
@@ -243,8 +246,17 @@ function exportCsv() {
               </div>
             </td>
             <td>
+              <div>{{ auditByText(row) }}</div>
               <div
-                v-if="row.status === '待审核'"
+                v-if="row.auditTime"
+                class="hint mono"
+              >
+                {{ formatTime(row.auditTime) }}
+              </div>
+            </td>
+            <td>
+              <div
+                v-if="canAudit && row.status === '待审核'"
                 class="row-actions"
                 style="justify-content: flex-end"
               >

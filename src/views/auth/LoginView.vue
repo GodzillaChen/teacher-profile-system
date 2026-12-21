@@ -94,6 +94,7 @@ async function submit() {
             演示账号
           </div>
           <div>部门管理者：dept01 / 123456</div>
+          <div>人事管理员：hr01 / 123456</div>
           <div>青年教师：teacher01 / 123456</div>
         </div>
 

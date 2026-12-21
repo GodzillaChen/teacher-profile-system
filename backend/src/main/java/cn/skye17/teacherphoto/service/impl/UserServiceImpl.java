@@ -27,11 +27,12 @@ public class UserServiceImpl implements UserService {
     private final UserMapper userMapper;
 
     /**
-     * 页面可创建的账号角色只有下面两级：
+     * 页面可创建的账号角色只有下面三级：
      * 校级账号由数据库种子数据直接维护（import_users.sql），
      * 不允许任何人通过接口新增/修改出新的校级权限，防止权限被随意放大
+     * hr（人事管理员）由校级创建，具备全校只读 + 审核权，但无系统管理权
      */
-    private static final Set<String> CREATABLE_ROLES = Set.of("teacher", "dept");
+    private static final Set<String> CREATABLE_ROLES = Set.of("teacher", "dept", "hr");
 
     @Override
     public User login(String userId, String password) {
@@ -89,7 +90,7 @@ public class UserServiceImpl implements UserService {
         // 2. 角色合法性校验（角色决定登录后加载哪套菜单，传错会导致页面空白；
         //    校级账号只能通过种子数据维护，页面只能创建下面两级）
         if (user.getRole() == null || !CREATABLE_ROLES.contains(user.getRole())) {
-            throw new IllegalArgumentException("角色必须是 teacher/dept 之一（校级账号不可通过页面创建）");
+            throw new IllegalArgumentException("角色必须是 teacher/dept/hr 之一（校级账号不可通过页面创建）");
         }
         // 3. 友好查重：登录工号全表唯一
         Long count = userMapper.selectCount(
@@ -127,7 +128,7 @@ public class UserServiceImpl implements UserService {
         User target = requireLowerAccount(targetUserId);
         // 3. 新角色只能是 dept / teacher，防止把下面账号提成校级
         if (role == null || !CREATABLE_ROLES.contains(role)) {
-            throw new IllegalArgumentException("角色必须是 teacher/dept 之一（校级账号不可通过页面设置）");
+            throw new IllegalArgumentException("角色必须是 teacher/dept/hr 之一（校级账号不可通过页面设置）");
         }
         // 4. 角色没变化就不落库，减少无意义的写操作
         if (Objects.equals(target.getRole(), role)) {

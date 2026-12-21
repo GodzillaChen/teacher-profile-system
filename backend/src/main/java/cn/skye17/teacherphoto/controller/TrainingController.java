@@ -11,7 +11,8 @@ import cn.skye17.teacherphoto.common.Result;
 import cn.skye17.teacherphoto.dto.TrainingProfileDTO;
 import cn.skye17.teacherphoto.entity.Training;
 import cn.skye17.teacherphoto.service.TrainingService;
-import cn.skye17.teacherphoto.support.AccessGuard;
+import cn.skye17.teacherphoto.support.permission.Permission;
+import cn.skye17.teacherphoto.support.permission.PermissionGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,7 +31,7 @@ import java.util.List;
 public class TrainingController {
 
     private final TrainingService trainingService;
-    private final AccessGuard accessGuard;
+    private final PermissionGuard permissionGuard;
 
     /**
      * 查询教师的培训画像数据
@@ -38,7 +39,7 @@ public class TrainingController {
      */
     @GetMapping("/emp-no/{empNo}")
     public Result<TrainingProfileDTO> profile(@PathVariable String empNo) {
-        accessGuard.assertCanViewTeacher(empNo);
+        permissionGuard.assertTeacher(Permission.EDU_READ, empNo);
         return Result.ok(trainingService.getProfile(empNo));
     }
 

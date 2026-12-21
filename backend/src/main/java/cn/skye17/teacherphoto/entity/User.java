@@ -6,11 +6,14 @@
 package cn.skye17.teacherphoto.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 
 @Data // Lombok：自动生成所有字段的 getter/setter/toString
 @TableName("t_user") // 显式指定表名（类名 User 默认会映射成 user 表，MySQL 里 user 是特殊词，统一显式声明）
@@ -32,7 +35,7 @@ public class User {
     /** 所属部门 */
     private String dept;
 
-    /** 角色：teacher 青年教师 / dept 部门管理者 / admin 校级管理者（决定登录后加载哪套菜单） */
+    /** 角色：teacher 青年教师 / dept 部门管理者 / hr 人事管理员 / admin 校级管理者（决定登录后加载哪套菜单） */
     private String role;
 
     /** 关联教师工号 t_teacher.emp_no（管理账号为 null） */
@@ -46,4 +49,11 @@ public class User {
 
     /** 更新时间（数据库 ON UPDATE 自动刷新） */
     private LocalDateTime updateTime;
+
+    /**
+     * 权限清单 [{code, scope}]：登录接口按角色矩阵下发，前端据此渲染菜单与按钮
+     * 非表字段，其它接口不返回
+     */
+    @TableField(exist = false)
+    private List<Map<String, String>> permissions;
 }

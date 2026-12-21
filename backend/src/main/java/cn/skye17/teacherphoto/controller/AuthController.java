@@ -14,6 +14,7 @@ import cn.skye17.teacherphoto.config.AuthInterceptor;
 import cn.skye17.teacherphoto.entity.User;
 import cn.skye17.teacherphoto.service.TokenService;
 import cn.skye17.teacherphoto.service.UserService;
+import cn.skye17.teacherphoto.support.permission.RolePermissionMatrix;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -40,6 +41,8 @@ public class AuthController {
     @PostMapping("/login")
     public Result<Map<String, Object>> login(@RequestBody Map<String, String> body) {
         User user = userService.login(body.get("userId"), body.get("password"));
+        // 权限清单跟角色一起下发：前端菜单与按钮只看这一份，不在前端复制权限矩阵
+        user.setPermissions(RolePermissionMatrix.permissionsOf(user.getRole()));
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("token", tokenService.createToken(user));
         data.put("user", user);

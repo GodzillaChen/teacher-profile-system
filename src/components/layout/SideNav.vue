@@ -1,6 +1,7 @@
 <script setup>
 // @author skye17
 // 左侧导航：按角色分组，图标 + 名称；选中项沿用旧版的深蓝底白字
+// 组内 item 若声明了 perm，则按当前账号的权限清单过滤（菜单不再硬编码"谁能看"）
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { navigation } from '@/config/navigation'
@@ -11,7 +12,10 @@ const emit = defineEmits(['close'])
 
 const auth = useAuthStore()
 const route = useRoute()
-const groups = computed(() => navigation[auth.role] || [])
+const groups = computed(() =>
+    (navigation[auth.role] || [])
+        .map(g => ({ ...g, items: g.items.filter(i => !i.perm || auth.can(i.perm)) }))
+        .filter(g => g.items.length))
 
 const isActive = to => route.path === to
 </script>

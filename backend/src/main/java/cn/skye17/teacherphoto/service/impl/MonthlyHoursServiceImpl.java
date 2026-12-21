@@ -5,16 +5,15 @@
 // 权限：校级导入全校；部门管理者仅限本部门教师；教师不可导入
 package cn.skye17.teacherphoto.service.impl;
 
-import cn.skye17.teacherphoto.common.ForbiddenException;
-
 import cn.skye17.teacherphoto.dto.MonthlyHoursDTO;
 import cn.skye17.teacherphoto.entity.MonthlyHours;
 import cn.skye17.teacherphoto.entity.Teacher;
 import cn.skye17.teacherphoto.entity.User;
 import cn.skye17.teacherphoto.mapper.MonthlyHoursMapper;
 import cn.skye17.teacherphoto.mapper.TeacherMapper;
-import cn.skye17.teacherphoto.mapper.UserMapper;
 import cn.skye17.teacherphoto.service.MonthlyHoursService;
+import cn.skye17.teacherphoto.support.permission.Permission;
+import cn.skye17.teacherphoto.support.permission.PermissionGuard;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.Cell;
@@ -46,7 +45,7 @@ public class MonthlyHoursServiceImpl implements MonthlyHoursService {
 
     private final MonthlyHoursMapper monthlyHoursMapper;
     private final TeacherMapper teacherMapper;
-    private final UserMapper userMapper;
+    private final PermissionGuard permissionGuard;
 
     /** 专任教师年度课时预警阈值 */
     private static final BigDecimal FULL_TIME_THRESHOLD = BigDecimal.valueOf(200);
@@ -109,12 +108,8 @@ public class MonthlyHoursServiceImpl implements MonthlyHoursService {
         if (name == null || !(name.toLowerCase().endsWith(".xlsx") || name.toLowerCase().endsWith(".xls"))) {
             throw new IllegalArgumentException("仅支持 Excel 文件（.xlsx/.xls）");
         }
-        // 权限：仅校级 / 部门管理者可导入
-        User operator = operatorId == null || operatorId.isBlank() ? null
-                : userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getUserId, operatorId.trim()));
-        if (operator == null || (!"admin".equals(operator.getRole()) && !"dept".equals(operator.getRole()))) {
-            throw new ForbiddenException("仅校级或部门管理者可导入课时");
-        }
+        // 权限点校验：课时导入属权重数据维护（dashboard:write），仅校级/部门管理者
+        User operator = permissionGuard.require(Permission.DASHBOARD_WRITE);
         int y = year == null || year <= 0 ? LocalDate.now().getYear() : year;
 
         int rows = 0;

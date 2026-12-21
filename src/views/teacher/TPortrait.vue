@@ -349,7 +349,7 @@ onMounted(async () => {
     <AppModal
       v-model:open="p.eduModalOpen"
       :title="p.eduEditingId ? '编辑继续教育记录' : '上报继续教育记录'"
-      sub="学习平台无法自动同步，请上传学习证明（PDF），提交后由部门管理者审核"
+      sub="学习平台无法自动同步，请上传学习证明（PDF），提交后由人事管理员审核"
       width="580px"
     >
       <div class="flex flex-col gap-4">

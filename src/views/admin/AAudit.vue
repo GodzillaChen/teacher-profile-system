@@ -40,12 +40,10 @@ const current = computed(() => tabs.find(t => t.key === active.value) || tabs[0]
 
     <AchievementAudit
       v-if="current.key === 'achievement'"
-      role="admin"
       embedded
     />
     <EduRecordAudit
       v-else
-      role="admin"
       embedded
     />
   </div>

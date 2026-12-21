@@ -9,7 +9,8 @@ import cn.skye17.teacherphoto.common.AuthContext;
 import cn.skye17.teacherphoto.common.Result;
 import cn.skye17.teacherphoto.dto.MonthlyHoursDTO;
 import cn.skye17.teacherphoto.service.MonthlyHoursService;
-import cn.skye17.teacherphoto.support.AccessGuard;
+import cn.skye17.teacherphoto.support.permission.Permission;
+import cn.skye17.teacherphoto.support.permission.PermissionGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -31,13 +32,13 @@ import java.util.Map;
 public class MonthlyHoursController {
 
     private final MonthlyHoursService monthlyHoursService;
-    private final AccessGuard accessGuard;
+    private final PermissionGuard permissionGuard;
 
     /** 查询某教师某年度的每月课时与预警 */
     @GetMapping("/emp-no/{empNo}")
     public Result<MonthlyHoursDTO> getByEmpNo(@PathVariable String empNo,
                                               @RequestParam(required = false) Integer year) {
-        accessGuard.assertCanViewTeacher(empNo);
+        permissionGuard.assertTeacher(Permission.DASHBOARD_READ, empNo);
         return Result.ok(monthlyHoursService.getByEmpNo(empNo, year));
     }
 
@@ -51,7 +52,7 @@ public class MonthlyHoursController {
     /** 下载导入模板（仅校级/部门管理者：模板只服务于导入功能） */
     @GetMapping("/template")
     public ResponseEntity<byte[]> template() {
-        accessGuard.assertManager();
+        permissionGuard.require(Permission.DASHBOARD_WRITE);
         byte[] bytes = monthlyHoursService.buildTemplate();
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))

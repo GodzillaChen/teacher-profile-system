@@ -58,7 +58,7 @@ public final class OperationActionResolver {
 
         if (uri.startsWith("/api/achievements")) {
             if (uri.contains("/audit")) {
-                return "审核教科研成果";
+                return "人事审核教科研成果";
             }
             if (uri.contains("/download")) {
                 return "下载成果附件";
@@ -86,7 +86,7 @@ public final class OperationActionResolver {
 
         if (uri.startsWith("/api/edu-records")) {
             if (uri.contains("/audit")) {
-                return "审核继续教育记录";
+                return "人事审核继续教育记录";
             }
             if (uri.contains("/download")) {
                 return "下载继续教育附件";

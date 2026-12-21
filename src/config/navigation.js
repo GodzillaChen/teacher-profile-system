@@ -1,6 +1,7 @@
 // @author skye17
 // 导航配置：按角色分组，组内顺序即侧栏顺序；icon 沿用旧版菜单图标
-// key 只用于渲染，权限由 route.meta.roles 与路由守卫控制
+// 权限：route.meta.roles 决定页面可达性，item.perm（可选）决定该菜单项是否显示
+//      两者叠加，为未来"同角色不同人看到不同菜单"留口
 export const navigation = {
     teacher: [
         {
@@ -35,7 +36,6 @@ export const navigation = {
         {
             label: '审核与维护',
             items: [
-                { key: 'audit', icon: '✅', name: '审核中心', to: '/dept/audit' },
                 { key: 'maintain', icon: '🛠️', name: '数据维护', to: '/dept/maintain' },
                 { key: 'directory', icon: '🗂️', name: '教师信息', to: '/dept/directory' }
             ]
@@ -43,6 +43,28 @@ export const navigation = {
         {
             label: '归档',
             items: [{ key: 'archive', icon: '📁', name: '历史档案', to: '/dept/archive' }]
+        }
+    ],
+
+    // 人事管理员：审核 + 只读查询 + 看板，不放数据维护与系统管理
+    hr: [
+        {
+            label: '审核',
+            items: [
+                { key: 'audit', icon: '✅', name: '审核中心', to: '/hr/audit', perm: 'achievement:audit' }
+            ]
+        },
+        {
+            label: '查询',
+            items: [
+                { key: 'teachers', icon: '🔍', name: '教师档案查询', to: '/hr/teachers', perm: 'profile:read' }
+            ]
+        },
+        {
+            label: '看板',
+            items: [
+                { key: 'dashboard', icon: '📊', name: '师资总览', to: '/hr/dashboard', perm: 'dashboard:read' }
+            ]
         }
     ],
 

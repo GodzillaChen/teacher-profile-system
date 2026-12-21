@@ -175,6 +175,10 @@ public class DeptServiceImpl implements DeptService {
         if ("admin".equals(target.getRole())) {
             throw new IllegalArgumentException("校级管理员不能被设为部门管理员");
         }
+        // 人事管理员同时具备全校审核权，再叠加部门数据维护会让范围语义混乱，显式拒绝
+        if ("hr".equals(target.getRole())) {
+            throw new IllegalArgumentException("人事管理员不能被设为部门管理员");
+        }
         // 3. 已是该部门管理员则无需操作
         if ("dept".equals(target.getRole()) && Objects.equals(target.getDept(), dept.getName())) {
             throw new IllegalArgumentException("该账号已是「" + dept.getName() + "」的部门管理员");

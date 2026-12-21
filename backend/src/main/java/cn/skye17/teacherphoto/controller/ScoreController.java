@@ -9,7 +9,8 @@ package cn.skye17.teacherphoto.controller;
 import cn.skye17.teacherphoto.common.Result;
 import cn.skye17.teacherphoto.entity.Score;
 import cn.skye17.teacherphoto.service.ScoreService;
-import cn.skye17.teacherphoto.support.AccessGuard;
+import cn.skye17.teacherphoto.support.permission.Permission;
+import cn.skye17.teacherphoto.support.permission.PermissionGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,7 +32,7 @@ import java.util.Map;
 public class ScoreController {
 
     private final ScoreService scoreService;
-    private final AccessGuard accessGuard;
+    private final PermissionGuard permissionGuard;
 
     /**
      * 查询教师的各维度评分
@@ -40,7 +41,7 @@ public class ScoreController {
     @GetMapping("/emp-no/{empNo}")
     public Result<List<Score>> list(@PathVariable String empNo,
                                     @RequestParam(required = false) String period) {
-        accessGuard.assertCanViewTeacher(empNo);
+        permissionGuard.assertTeacher(Permission.DASHBOARD_READ, empNo);
         return Result.ok(scoreService.listByEmpNo(empNo, period));
     }
 

@@ -9,7 +9,8 @@ package cn.skye17.teacherphoto.controller;
 import cn.skye17.teacherphoto.common.Result;
 import cn.skye17.teacherphoto.dto.DeptStatsDTO;
 import cn.skye17.teacherphoto.service.DeptStatsService;
-import cn.skye17.teacherphoto.support.AccessGuard;
+import cn.skye17.teacherphoto.support.permission.Permission;
+import cn.skye17.teacherphoto.support.permission.PermissionGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,7 +26,7 @@ import java.util.Map;
 public class DeptStatsController {
 
     private final DeptStatsService deptStatsService;
-    private final AccessGuard accessGuard;
+    private final PermissionGuard permissionGuard;
 
     /**
      * 部门统计聚合：教师数、五维平均（本部门 vs 全校）、等级分布、预警清单、教师明细
@@ -34,7 +35,8 @@ public class DeptStatsController {
      */
     @GetMapping("/stats")
     public Result<DeptStatsDTO> stats(@RequestParam(required = false) String dept) {
-        return Result.ok(deptStatsService.stats(accessGuard.managerDept(dept)));
+        return Result.ok(deptStatsService.stats(
+                permissionGuard.scopeDept(Permission.DASHBOARD_READ, dept)));
     }
 
     /**
@@ -43,7 +45,7 @@ public class DeptStatsController {
      */
     @GetMapping("/rank/emp-no/{empNo}")
     public Result<Map<String, Object>> rank(@PathVariable String empNo) {
-        accessGuard.assertCanViewTeacher(empNo);
+        permissionGuard.assertTeacher(Permission.DASHBOARD_READ, empNo);
         return Result.ok(deptStatsService.rank(empNo));
     }
 }

@@ -1,7 +1,7 @@
 <script setup>
 // @author skye17
 // 校级管理端 - 系统管理（教师信息 / 账号与权限 / 部门管理三个页签）
-// 三级权限规则：校级 → 部门管理者 → 青年教师；校级账号不可在此修改（接口同样拦截）
+// 四级权限规则：校级 → 人事管理员 → 部门管理者 → 青年教师；校级账号不可在此修改（接口同样拦截）
 import { computed, reactive, ref, watch } from 'vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StatCard from '@/components/ui/StatCard.vue'
@@ -48,6 +48,7 @@ const pageSize = 10
 
 const adminCount = computed(() => userList.value.filter(u => u.role === 'admin').length)
 const deptCount = computed(() => userList.value.filter(u => u.role === 'dept').length)
+const hrCount = computed(() => userList.value.filter(u => u.role === 'hr').length)
 const teacherCount = computed(() => userList.value.filter(u => u.role === 'teacher').length)
 
 // 按已生效的条件过滤；工号/姓名统一转小写做不区分大小写的匹配
@@ -326,14 +327,20 @@ watch(active, key => {
     <template v-else-if="active === 'account'">
       <div class="sec-head">
         <span class="sec-no">01</span>
-        <span class="sec-head__text">三级权限概览</span>
+        <span class="sec-head__text">四级权限概览</span>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5 stagger">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-5 stagger">
         <StatCard
           label="校级管理者"
           :value="adminCount"
           unit="人"
           meta="系统固定，不可在此修改"
+        />
+        <StatCard
+          label="人事管理员"
+          :value="hrCount"
+          unit="人"
+          meta="全校审核与只读查询，可由校级设置"
         />
         <StatCard
           label="部门管理者"
@@ -380,6 +387,9 @@ watch(active, key => {
               </option>
               <option value="dept">
                 {{ roleName('dept') }}
+              </option>
+              <option value="hr">
+                {{ roleName('hr') }}
               </option>
               <option value="teacher">
                 {{ roleName('teacher') }}
@@ -475,6 +485,9 @@ watch(active, key => {
                   >
                     <option value="dept">
                       {{ roleName('dept') }}
+                    </option>
+                    <option value="hr">
+                      {{ roleName('hr') }}
                     </option>
                     <option value="teacher">
                       {{ roleName('teacher') }}

@@ -29,13 +29,26 @@ export const useAuthStore = defineStore('auth', {
         role: state => state.user?.role || '',
         isAdmin: state => state.user?.role === 'admin',
         isDept: state => state.user?.role === 'dept',
+        isHr: state => state.user?.role === 'hr',
         isTeacher: state => state.user?.role === 'teacher',
         displayName: state => state.user?.name || state.user?.userId || '',
         empNo: state => state.user?.empNo || '',
-        roleLabel: state => ({ teacher: '青年教师', dept: '部门管理者', admin: '校级管理者' }[state.user?.role] || ''),
+        // 权限清单由后端登录接口下发（[{code, scope}]），前端只消费、不复制矩阵
+        permissions: state => state.user?.permissions || [],
+        scopeOf: state => code =>
+            (state.user?.permissions || []).find(p => p.code === code)?.scope || 'NONE',
+        can: state => code =>
+            Boolean((state.user?.permissions || []).some(p => p.code === code && p.scope && p.scope !== 'NONE')),
+        roleLabel: state =>
+            ({ teacher: '青年教师', dept: '部门管理者', hr: '人事管理员', admin: '校级管理者' }[state.user?.role] || ''),
         // 每个角色的首页：登录后与越权访问时都回到这里
         homePath: state => {
-            const map = { teacher: '/teacher/dashboard', dept: '/dept/dashboard', admin: '/admin/dashboard' }
+            const map = {
+                teacher: '/teacher/dashboard',
+                dept: '/dept/dashboard',
+                hr: '/hr/dashboard',
+                admin: '/admin/dashboard'
+            }
             return map[state.user?.role] || '/login'
         }
     },

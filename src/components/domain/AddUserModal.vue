@@ -1,6 +1,6 @@
 <script setup>
 // @author skye17
-// 新增账号：只允许创建部门管理者 / 青年教师两级（校级账号由种子数据维护）
+// 新增账号：只允许创建青年教师 / 部门管理者 / 人事管理员三级（校级账号由种子数据维护）
 import { reactive, ref, watch } from 'vue'
 import AppModal from '@/components/ui/AppModal.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -103,6 +103,9 @@ async function submit() {
             </option>
             <option value="dept">
               部门管理者
+            </option>
+            <option value="hr">
+              人事管理员
             </option>
           </select>
         </div>
