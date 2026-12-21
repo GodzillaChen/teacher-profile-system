@@ -117,6 +117,7 @@ async function submit() {
 .login {
     display: flex;
     min-height: 100vh;
+    min-height: 100dvh;
     background: var(--surface);
 }
 
@@ -128,7 +129,7 @@ async function submit() {
     background: var(--navy);
     display: flex;
     align-items: center;
-    padding: 0 64px;
+    padding: 0 clamp(32px, 4.5vw, 88px);
 }
 
 .login__bubble {
@@ -175,7 +176,7 @@ async function submit() {
 .login__title {
     max-width: 12em;
     color: #fff;
-    font-size: 34px;
+    font-size: clamp(30px, 1.6vw + 12px, 44px);
     font-weight: 700;
     line-height: 1.4;
 }
@@ -183,7 +184,7 @@ async function submit() {
 .login__sub {
     margin-top: 16px;
     color: rgba(255, 255, 255, .8);
-    font-size: 17px;
+    font-size: clamp(15px, .5vw + 12px, 19px);
 }
 
 .login__points {
@@ -225,11 +226,12 @@ async function submit() {
     width: 50%;
     display: grid;
     place-items: center;
-    padding: 40px 24px;
+    padding: clamp(24px, 4vh, 56px) 24px;
+    overflow-y: auto;
 }
 
 .login__form {
-    width: 384px;
+    width: clamp(360px, 30vw, 440px);
     max-width: 100%;
     animation: motion-enter var(--dur-slow) var(--ease-enter) both;
     animation-delay: calc(var(--dur-reveal-gap) * 2);
@@ -328,6 +330,33 @@ async function submit() {
     font-size: 12px;
 }
 
+/* 小笔记本：品牌区略收窄，表单仍保持舒适宽度 */
+@media (max-width: 1180px) {
+    .login__brand {
+        width: 44%;
+    }
+
+    .login__form-wrap {
+        flex: 1;
+        width: auto;
+    }
+}
+
+/* 短屏（1366×768 等）：压缩纵向留白，避免登录按钮落到折叠线以下 */
+@media (max-height: 780px) and (min-width: 901px) {
+    .login__points {
+        margin-top: 24px;
+    }
+
+    .login__form-head {
+        margin-bottom: 24px;
+    }
+
+    .login__foot {
+        margin-top: 28px;
+    }
+}
+
 @media (max-width: 900px) {
     .login__brand {
         display: none;
@@ -335,6 +364,8 @@ async function submit() {
 
     .login__form-wrap {
         width: 100%;
+        min-height: 100dvh;
+        padding: 24px 20px;
     }
 }
 </style>
