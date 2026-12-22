@@ -149,6 +149,7 @@ CREATE TABLE t_plan_task (
 INSERT INTO t_user (user_id, password, name, dept, role, emp_no, status) VALUES
 ('satc_cj7x3', 'Cjj6#Sc9!Hx', '陈佳驹', '数字信息与服务', 'admin', 'T002', 1),
 ('satc_lq9k4', 'Lqc#Sc7!Kp', '赖秦超', '人事处', 'admin', NULL, 1),
+('hr01',      '123456', '人事管理员', '人事处', 'hr', NULL, 1),
 ('dept01',    '123456', '王主任', '智能控制与应用', 'dept',    NULL,   1),
 ('teacher01', '123456', '蔡越',   '智能控制与应用', 'teacher', 'T001', 1),
 ('teacher02', '123456', '陈佳驹', '数字信息与服务', 'teacher', 'T002', 1),
